@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ensureGsapRegistered, ScrollTrigger } from "@/lib/gsap";
 import { CATALOGUE, Plate, type PlateCategory, type PlateMeta } from "./GalleryPlates";
 import Reveal from "./Reveal";
 
@@ -25,6 +26,13 @@ export default function Gallery() {
         : CATALOGUE.filter((p) => p.meta.type === active),
     [active],
   );
+
+  // Recalculate ScrollTrigger positions whenever the filtered grid height changes.
+  useEffect(() => {
+    ensureGsapRegistered();
+    const id = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => window.cancelAnimationFrame(id);
+  }, [active]);
 
   // Lock body scroll while lightbox is open
   useEffect(() => {
@@ -245,7 +253,7 @@ function Lightbox({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="glass-pill grid h-9 w-9 place-items-center rounded-full text-maroon-800 hover:-translate-y-0.5"
+              className="focus-saffron grid h-9 w-9 place-items-center rounded-full border border-maroon-700/20 bg-cream-50 text-maroon-800 transition-colors hover:bg-cream-100"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <path d="M6 6l12 12M6 18L18 6" />
@@ -286,7 +294,7 @@ function Lightbox({
                 type="button"
                 onClick={onPrev}
                 aria-label="Previous plate"
-                className="glass-pill grid h-10 w-10 place-items-center rounded-full text-maroon-800 hover:-translate-y-0.5"
+                className="focus-saffron grid h-10 w-10 place-items-center rounded-full border border-maroon-700/20 bg-cream-50 text-maroon-800 transition-colors hover:bg-cream-100"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
                   <path d="M15 6l-6 6 6 6" />
@@ -296,7 +304,7 @@ function Lightbox({
                 type="button"
                 onClick={onNext}
                 aria-label="Next plate"
-                className="glass-pill grid h-10 w-10 place-items-center rounded-full text-maroon-800 hover:-translate-y-0.5"
+                className="focus-saffron grid h-10 w-10 place-items-center rounded-full border border-maroon-700/20 bg-cream-50 text-maroon-800 transition-colors hover:bg-cream-100"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
                   <path d="M9 6l6 6-6 6" />

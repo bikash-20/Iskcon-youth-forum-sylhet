@@ -4,6 +4,11 @@ import { notFound } from "next/navigation";
 import MotionCard from "@/components/MotionCard";
 import { EventSchema } from "@/components/JsonLd";
 import { UPCOMING_EVENTS } from "@/lib/content";
+import {
+  formatEventSchedule,
+  formatEventTime,
+  isRecurringEvent,
+} from "@/lib/formatEventDate";
 import { SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() {
@@ -44,23 +49,6 @@ export function generateMetadata({
   };
 }
 
-function formatDate(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-function formatTime(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
-
 export default function EventDetailPage({
   params,
 }: {
@@ -88,11 +76,9 @@ export default function EventDetailPage({
             ← All events
           </Link>
           <p className="mt-6 font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
-            {event.start.startsWith("Every")
-              ? event.start
-              : `${formatDate(event.start)} · ${formatTime(event.start)}`}
-            {event.end && !event.start.startsWith("Every")
-              ? ` — ${formatTime(event.end)}`
+            {formatEventSchedule(event.start, "long")}
+            {event.end && !isRecurringEvent(event.start)
+              ? ` — ${formatEventTime(event.end)}`
               : ""}
           </p>
           <h1 className="mt-3 font-serif text-5xl sm:text-6xl text-ink-900 tracking-tightish">

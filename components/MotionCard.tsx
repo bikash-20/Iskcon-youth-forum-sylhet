@@ -1,17 +1,33 @@
 "use client";
 
-import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
-const easeDivine = [0.22, 1, 0.36, 1] as const;
+import {
+  EDITORIAL_EASE,
+  ensureGsapRegistered,
+  gsap,
+  MOTION_ALLOWED_QUERY,
+} from "@/lib/gsap";
+
+const CARD_OFFSET_Y = 22;
+const CARD_DURATION_S = 0.68;
+
+type CardTag = "div" | "li" | "article";
+
+type Props = {
+  children: ReactNode;
+  className?: string;
+  /** Delay in seconds for sibling staggering */
+  delay?: number;
+  /** Enable subtle CSS lift on hover */
+  hover?: boolean;
+  as?: CardTag;
+} & Omit<HTMLAttributes<HTMLElement>, "children" | "className">;
 
 /**
- * MotionCard — the canonical animated card wrapper.
- *
- * Combines a whileInView fade-up entrance (staggered via `delay`) with
- * a gentle hover-lift + press spring, so every card across the site
- * shares one consistent motion language. Reduced motion collapses to
- * a plain opacity fade via the global <MotionConfig>.
+ * Scroll-triggered container for card surfaces using GSAP ScrollTrigger.
+ * Clears inline transform after reveal so CSS hover states never conflict.
  */
 export default function MotionCard({
   children,
@@ -20,35 +36,47 @@ export default function MotionCard({
   hover = true,
   as = "div",
   ...rest
-}: {
-  children: ReactNode;
-  className?: string;
-  /** seconds to delay the entrance — used to stagger siblings */
-  delay?: number;
-  /** disable the hover/press springs (e.g. for non-interactive surfaces) */
-  hover?: boolean;
-  /** render as a different element (default div) */
-  as?: "div" | "li" | "article";
-} & Omit<React.ComponentProps<typeof motion.div>, "children" | "className">) {
-  const MotionTag = motion[as] as typeof motion.div;
+}: Props) {
+  const elRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+
+    ensureGsapRegistered();
+    const mm = gsap.matchMedia();
+
+    mm.add(MOTION_ALLOWED_QUERY, () => {
+      gsap.from(el, {
+        opacity: 0,
+        y: CARD_OFFSET_Y,
+        duration: CARD_DURATION_S,
+        delay,
+        ease: EDITORIAL_EASE,
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: el,
+          start: "top 90%",
+          once: true,
+        },
+      });
+    });
+
+    return () => mm.revert();
+  }, [delay]);
+
+  const Tag = as as "div";
+  const hoverClass = hover
+    ? "transition-transform duration-300 ease-out hover:-translate-y-1"
+    : "";
 
   return (
-    <MotionTag
-      className={className}
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ duration: 0.6, ease: easeDivine, delay }}
+    <Tag
+      ref={elRef as React.RefObject<HTMLDivElement>}
+      className={`${hoverClass} ${className}`.trim()}
       {...rest}
     >
-      <motion.div
-        whileHover={hover ? { y: -4 } : undefined}
-        whileTap={hover ? { scale: 0.99 } : undefined}
-        transition={{ type: "spring", stiffness: 320, damping: 26 }}
-        className="h-full"
-      >
-        {children}
-      </motion.div>
-    </MotionTag>
+      {children}
+    </Tag>
   );
 }

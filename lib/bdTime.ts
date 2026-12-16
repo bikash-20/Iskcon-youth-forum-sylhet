@@ -35,6 +35,15 @@ export function formatFuture(min: number): string {
   return `in ${h} h ${m.toString().padStart(2, "0")} m`;
 }
 
+/** Format a 24-hour "HH:MM" string as "H:MM AM/PM". */
+export function format12Hour(hhmm: string): string {
+  const [hStr, mStr] = hhmm.split(":");
+  let h = parseInt(hStr, 10);
+  const ampm = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${h}:${mStr} ${ampm}`;
+}
+
 /** Format BD now as "Bangladesh · H:MM AM/PM". */
 export function formatBDClock(d: Date): string {
   let h = d.getUTCHours();

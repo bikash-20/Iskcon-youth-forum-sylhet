@@ -1,24 +1,23 @@
 import HeroVideo from "@/components/HeroVideo";
-import QuickCards from "@/components/QuickCards";
-import UpcomingEvents from "@/components/UpcomingEvents";
-import LiveDarshanCard from "@/components/LiveDarshanCard";
+import StickyPillars from "@/components/StickyPillars";
 import AboutTeaser from "@/components/AboutTeaser";
+import UpcomingEvents from "@/components/UpcomingEvents";
 import CoordinatorMessage from "@/components/CoordinatorMessage";
-import SectionBreak from "@/components/SectionBreak";
+import LiveDarshanCard from "@/components/LiveDarshanCard";
 import FaqSection from "@/components/FaqSection";
 
 export default function HomePage() {
   return (
     <>
-      <HeroVideo />
-      <QuickCards />
-      <SectionBreak label="About" glyph="•" />
+      {/* Shared container scopes Hero's sticky overlap cleanly to the incoming Pillars sheet */}
+      <div className="relative">
+        <HeroVideo />
+        <StickyPillars />
+      </div>
       <AboutTeaser />
       <UpcomingEvents />
-      <SectionBreak label="From the coordinator" glyph="•" />
       <CoordinatorMessage />
       <LiveDarshanCard />
-      <SectionBreak label="Common Queries" glyph="•" />
       <FaqSection />
     </>
   );

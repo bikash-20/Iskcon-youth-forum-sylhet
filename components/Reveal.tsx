@@ -1,58 +1,79 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+
+import {
+  EDITORIAL_EASE,
+  ensureGsapRegistered,
+  gsap,
+  MOTION_ALLOWED_QUERY,
+} from "@/lib/gsap";
+
+const DEFAULT_OFFSET_Y = 20;
+const REVEAL_DURATION_S = 0.72;
+const MS_PER_SECOND = 1000;
+
+type RevealTag = "div" | "section" | "article" | "aside" | "li" | "header" | "p";
 
 type Props = {
   children: ReactNode;
-  /** ms to wait before this child reveals — used to stagger siblings */
+  /** Delay in milliseconds for sibling staggering */
   delay?: number;
-  /** Translation distance in px on the Y axis (default 16) */
+  /** Vertical travel in pixels */
   y?: number;
-  /** Tailwind classes for the wrapper */
   className?: string;
-  /** Render as a different element (default div) */
-  as?: keyof JSX.IntrinsicElements;
-  /** Reveal only once, or every time it enters the viewport */
+  as?: RevealTag;
   once?: boolean;
 };
 
 /**
- * Reveal — a framer-motion whileInView fade-up.
- *
- * Replaces the old IntersectionObserver + inline-style implementation
- * with framer-motion's `whileInView`, so the reveal curve is one
- * consistent spring/divine ease across the app and prefers-reduced-
- * motion is handled centrally by <MotionConfig reducedMotion="user">.
- *
- * The delay is applied through a transition `delay` so staggered
- * siblings cascade the same way they did before (offset per card).
+ * Scroll-triggered editorial reveal powered by GSAP ScrollTrigger.
+ * Respects prefers-reduced-motion via gsap.matchMedia so content is always
+ * immediately readable when motion is reduced or JS is unavailable.
  */
 export default function Reveal({
   children,
   delay = 0,
-  y = 16,
+  y = DEFAULT_OFFSET_Y,
   className = "",
-  as: Tag = "div",
+  as = "div",
   once = true,
 }: Props) {
-  const prefersReduced = useReducedMotion();
+  const elRef = useRef<HTMLElement | null>(null);
 
-  const MotionTag = motion[Tag as keyof typeof motion] as typeof motion.div;
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+
+    ensureGsapRegistered();
+    const mm = gsap.matchMedia();
+
+    mm.add(MOTION_ALLOWED_QUERY, () => {
+      gsap.from(el, {
+        opacity: 0,
+        y,
+        duration: REVEAL_DURATION_S,
+        delay: delay / MS_PER_SECOND,
+        ease: EDITORIAL_EASE,
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: el,
+          start: "top 88%",
+          once,
+          toggleActions: once ? "play none none none" : "play none none reverse",
+        },
+      });
+    });
+
+    return () => mm.revert();
+  }, [delay, y, once]);
+
+  const Tag = as as "div";
 
   return (
-    <MotionTag
-      className={className}
-      initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y }}
-      whileInView={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-      viewport={{ once, margin: "0px 0px -10% 0px" }}
-      transition={{
-        duration: 0.7,
-        ease: [0.22, 1, 0.36, 1],
-        delay: delay / 1000,
-      }}
-    >
+    <Tag ref={elRef as React.RefObject<HTMLDivElement>} className={className}>
       {children}
-    </MotionTag>
+    </Tag>
   );
 }

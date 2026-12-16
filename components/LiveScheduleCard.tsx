@@ -7,6 +7,7 @@ import {
 } from "@/lib/content";
 import {
   diffMinutes,
+  format12Hour,
   nowBD,
   todayAtBD,
 } from "@/lib/bdTime";
@@ -33,25 +34,29 @@ function classify(now: Date, slots: DailySlot[]): {
 }
 
 export default function LiveScheduleCard() {
-  const [tick, setTick] = useState(0);
+  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 60_000);
-    return () => clearInterval(id);
+    const syncClock = () => setNow(nowBD());
+    syncClock();
+    const id = window.setInterval(syncClock, 60_000);
+    return () => window.clearInterval(id);
   }, []);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const now = useMemo(() => nowBD(), [tick]);
   const { current, next, upcoming } = useMemo(
-    () => classify(now, DAILY_PROGRAMME),
+    () =>
+      now
+        ? classify(now, DAILY_PROGRAMME)
+        : { current: null, next: null, upcoming: DAILY_PROGRAMME },
     [now]
   );
 
-  // Next's countdown uses today's BD time; if next slot is the first slot of
-  // tomorrow, treat all of DAILY_PROGRAMME as upcoming.
+  // Next's countdown uses today's BD time; if next slot is tomorrow, wrap +24h.
   const countdownMinutes = (slot: DailySlot) => {
+    if (!now) return 0;
     const t = todayAtBD(slot.time);
-    return diffMinutes(now, t);
+    const diff = diffMinutes(now, t);
+    return diff < 0 ? diff + 24 * 60 : diff;
   };
 
   const headerNote = current
@@ -72,7 +77,13 @@ export default function LiveScheduleCard() {
             </p>
             <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-ink-900 tracking-tightish display-tight">
               <span className="text-maroon-700">Bangladesh</span> ·{" "}
-              <AnimatedClock date={now} className="font-serif text-3xl sm:text-4xl" />
+              {now ? (
+                <AnimatedClock date={now} className="font-serif text-3xl sm:text-4xl" />
+              ) : (
+                <span className="font-serif text-3xl sm:text-4xl tabular-nums">
+                  BST (UTC+6)
+                </span>
+              )}
             </h2>
             <p className="mt-2 text-base text-ink-800/80">
               {current
@@ -80,7 +91,7 @@ export default function LiveScheduleCard() {
                 : headerNote}
             </p>
 
-            <ol className="mt-8 divide-y divide-maroon-700/10 rounded-2xl border border-maroon-700/10 bg-cream-50 shadow-soft accent-ribbon">
+            <ol className="mt-8 divide-y divide-maroon-700/10 rounded-2xl border border-maroon-700/15 bg-cream-50 shadow-soft">
               {DAILY_PROGRAMME.map((s) => {
                 const isCurrent = current?.name === s.name && current?.time === s.time;
                 const isNext = next?.name === s.name && next?.time === s.time;
@@ -106,11 +117,11 @@ export default function LiveScheduleCard() {
                       className={`mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`}
                     />
                     <p className="w-20 shrink-0 font-sans text-sm font-semibold tabular-nums text-ink-900">
-                      {to12(s.time)}
+                      {format12Hour(s.time)}
                     </p>
                     <div className="flex-1">
                       <p className="font-serif text-lg text-ink-900">{s.name}</p>
-                      {isNext && (
+                      {isNext && now && (
                         <p className="text-xs text-maroon-700">
                           <AnimatedCountdown minutes={countdownMinutes(s)} />
                         </p>
@@ -128,7 +139,7 @@ export default function LiveScheduleCard() {
           </div>
 
           <aside className="lg:col-span-5">
-            <div className="accent-ribbon rounded-2xl border border-maroon-700/10 bg-cream-50 p-6 shadow-soft sm:p-7">
+            <div className="rounded-2xl border border-maroon-700/15 bg-cream-50 p-6 shadow-soft sm:p-7">
               <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
                 Coming up
               </p>
@@ -140,11 +151,13 @@ export default function LiveScheduleCard() {
                   >
                     <div>
                       <p className="font-serif text-lg text-ink-900">{s.name}</p>
-                      <p className="text-xs text-ink-800/70">{to12(s.time)}</p>
+                      <p className="text-xs text-ink-800/70">{format12Hour(s.time)}</p>
                     </div>
-                    <p className="text-sm font-medium text-maroon-700">
-                      <AnimatedCountdown minutes={countdownMinutes(s)} />
-                    </p>
+                    {now && (
+                      <p className="text-sm font-medium text-maroon-700">
+                        <AnimatedCountdown minutes={countdownMinutes(s)} />
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -158,13 +171,4 @@ export default function LiveScheduleCard() {
       </div>
     </section>
   );
-}
-
-function to12(hhmm: string): string {
-  const [hStr, mStr] = hhmm.split(":");
-  let h = parseInt(hStr, 10);
-  const m = mStr;
-  const ampm = h >= 12 ? "PM" : "AM";
-  h = h % 12 || 12;
-  return `${h}:${m} ${ampm}`;
 }

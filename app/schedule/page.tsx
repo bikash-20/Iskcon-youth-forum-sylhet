@@ -4,6 +4,7 @@ import VerseAndThought from "@/components/VerseAndThought";
 import FestivalCalendar from "@/components/FestivalCalendar";
 import MotionCard from "@/components/MotionCard";
 import { DAILY_PROGRAMME } from "@/lib/content";
+import { format12Hour } from "@/lib/bdTime";
 
 export const metadata: Metadata = {
   title: "Darshan & Arati Timings | Sylhet ISKCON Mondir Schedule · IYF Sylhet",
@@ -82,7 +83,7 @@ function FullDayTimeline() {
                   isCloses ? "text-ink-800/70" : "text-maroon-700/80"
                 }`}
               >
-                {format12(p.time)}
+                {format12Hour(p.time)}
               </p>
               <h3 className="mt-1 font-serif text-2xl text-ink-900">
                 {p.name}
@@ -96,12 +97,4 @@ function FullDayTimeline() {
       </ol>
     </section>
   );
-}
-
-function format12(hhmm: string): string {
-  const [hStr, mStr] = hhmm.split(":");
-  let h = parseInt(hStr, 10);
-  const ampm = h >= 12 ? "PM" : "AM";
-  h = h % 12 || 12;
-  return `${h}:${mStr} ${ampm}`;
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MotionCard from "@/components/MotionCard";
 import { UPCOMING_EVENTS } from "@/lib/content";
+import { formatEventSchedule } from "@/lib/formatEventDate";
 
 export const metadata: Metadata = {
   title: "Events & Festivals | ISKCON Youth Forum Sylhet · ISKCON Mandir",
@@ -25,23 +26,6 @@ export const metadata: Metadata = {
     url: "/events",
   },
 };
-
-function formatDate(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-function formatTime(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
 
 export default function EventsPage() {
   return (
@@ -78,9 +62,7 @@ export default function EventsPage() {
             >
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
-                  {e.start.startsWith("Every")
-                    ? e.start
-                    : `${formatDate(e.start)} · ${formatTime(e.start)}`}
+                  {formatEventSchedule(e.start, "long")}
                 </p>
                 {e.isFeatured && (
                   <span className="rounded-full bg-saffron-200 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-maroon-800">

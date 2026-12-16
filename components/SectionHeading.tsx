@@ -1,17 +1,24 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef } from "react";
 
-const easeDivine = [0.22, 1, 0.36, 1] as const;
+import {
+  EDITORIAL_EASE,
+  ensureGsapRegistered,
+  gsap,
+  MOTION_ALLOWED_QUERY,
+} from "@/lib/gsap";
 
-const container = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
-};
+const REVEAL_OFFSET_Y = 18;
+const REVEAL_DURATION_S = 0.72;
+const STAGGER_S = 0.08;
 
-const item = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: easeDivine } },
+type Props = {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  align?: "left" | "center";
+  tone?: "light" | "dark";
 };
 
 export default function SectionHeading({
@@ -19,55 +26,74 @@ export default function SectionHeading({
   title,
   description,
   align = "left",
-}: {
-  eyebrow?: string;
-  title: string;
-  description?: string;
-  align?: "left" | "center";
-}) {
+  tone = "light",
+}: Props) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const isCenter = align === "center";
-  const prefersReduced = useReducedMotion();
+  const isDark = tone === "dark";
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    ensureGsapRegistered();
+    const mm = gsap.matchMedia();
+
+    mm.add(MOTION_ALLOWED_QUERY, () => {
+      const targets = root.querySelectorAll("[data-heading-line]");
+      if (targets.length === 0) return;
+
+      gsap.from(targets, {
+        opacity: 0,
+        y: REVEAL_OFFSET_Y,
+        duration: REVEAL_DURATION_S,
+        stagger: STAGGER_S,
+        ease: EDITORIAL_EASE,
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: root,
+          start: "top 88%",
+          once: true,
+        },
+      });
+    });
+
+    return () => mm.revert();
+  }, []);
 
   return (
-    <motion.div
+    <div
+      ref={containerRef}
       className={`max-w-2xl ${isCenter ? "mx-auto text-center" : ""}`}
-      variants={container}
-      initial={prefersReduced ? false : "hidden"}
-      whileInView="show"
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
     >
-      {/* Saffron thread above — signals a new chapter of content. */}
-      <motion.span
-        variants={item}
-        aria-hidden
-        className="block h-px w-12 bg-gradient-to-r from-saffron-500 to-transparent"
-      />
       {eyebrow && (
-        <motion.p
-          variants={item}
-          className={`mt-4 font-sans text-[11px] uppercase tracking-[0.24em] text-maroon-700/85 eyebrow-line ${
-            isCenter ? "is-center justify-center" : ""
+        <p
+          data-heading-line
+          className={`font-sans text-[11px] font-medium uppercase tracking-[0.24em] ${
+            isDark ? "text-saffron-300/90" : "text-maroon-700/80"
           }`}
         >
           {eyebrow}
-        </motion.p>
+        </p>
       )}
-      <motion.h2
-        variants={item}
-        className="mt-4 font-serif text-3xl sm:text-4xl display-tight text-ink-900 tracking-tightish"
+      <h2
+        data-heading-line
+        className={`mt-3 font-serif text-3xl sm:text-4xl lg:text-[2.75rem] display-tight ${
+          isDark ? "text-cream-50" : "text-ink-900"
+        }`}
       >
         {title}
-      </motion.h2>
+      </h2>
       {description && (
-        <motion.p
-          variants={item}
-          className={`mt-4 text-base sm:text-lg leading-relaxed text-ink-800/80 ${
+        <p
+          data-heading-line
+          className={`mt-4 text-base leading-relaxed sm:text-lg ${
             isCenter ? "mx-auto max-w-xl" : ""
-          }`}
+          } ${isDark ? "text-cream-50/75" : "text-ink-800/80"}`}
         >
           {description}
-        </motion.p>
+        </p>
       )}
-    </motion.div>
+    </div>
   );
 }

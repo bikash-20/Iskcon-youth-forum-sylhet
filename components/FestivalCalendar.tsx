@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import {
   FESTIVALS,
   FEATURED_FESTIVAL,
@@ -10,6 +9,7 @@ import {
 } from "@/lib/content";
 import { countdownParts, groupByMonth, nowBD } from "@/lib/bdTime";
 import AnimatedNumber from "@/components/AnimatedNumber";
+import MotionCard from "@/components/MotionCard";
 
 const KIND_LABEL: Record<FestivalKind, string> = {
   single: "Single day",
@@ -85,14 +85,10 @@ function headingFor(month: string) {
 
 function FestivalCard({ f, index = 0 }: { f: Festival; index?: number }) {
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      whileHover={{ y: -4 }}
-      whileTap={{ scale: 0.99 }}
-      transition={{ type: "spring", stiffness: 320, damping: 26, delay: index * 0.06 }}
-      className="card-elevate accent-ribbon group h-full rounded-2xl border border-maroon-700/10 bg-cream-50 p-6 shadow-soft"
+    <MotionCard
+      as="article"
+      delay={index * 0.05}
+      className="h-full rounded-2xl border border-maroon-700/15 bg-cream-50 p-6 shadow-soft transition-colors hover:border-maroon-700/25"
     >
       <div className="flex items-start justify-between gap-3">
         <span
@@ -115,13 +111,13 @@ function FestivalCard({ f, index = 0 }: { f: Festival; index?: number }) {
               key={t}
               className="flex items-start gap-2 text-xs text-maroon-700/90"
             >
-              <span aria-hidden className="mt-1 inline-block h-1 w-1 rounded-full bg-maroon-700/70" />
-              <span>{t}              </span>
+              <span aria-hidden="true" className="mt-1.5 inline-block h-1 w-1 rounded-full bg-maroon-700/70" />
+              <span>{t}</span>
             </li>
           ))}
         </ul>
       )}
-    </motion.article>
+    </MotionCard>
   );
 }
 
@@ -156,11 +152,7 @@ function UpcomingFestival() {
   const parts = mounted && now ? countdownParts(target, now) : null;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-maroon-700/30 bg-gradient-to-br from-maroon-700 via-maroon-800 to-ink-900 p-8 text-cream-50 shadow-soft sm:p-12">
-      <div
-        aria-hidden
-        className="absolute right-0 top-0 h-72 w-72 -translate-y-1/3 translate-x-1/4 rounded-full bg-saffron-400/20 blur-3xl"
-      />
+    <div className="relative overflow-hidden rounded-3xl border border-maroon-700/30 bg-maroon-800 p-8 text-cream-50 shadow-soft sm:p-12">
       <div className="relative grid gap-8 sm:grid-cols-2 sm:items-center">
         <div>
           <p className="font-sans text-xs uppercase tracking-[0.22em] text-saffron-200">
@@ -205,7 +197,7 @@ function Counter({ label, value }: { label: string; value: number }) {
     <div className="rounded-2xl border border-cream-50/15 bg-cream-50/5 p-4 text-center backdrop-blur-sm">
       <AnimatedNumber
         value={value}
-        className="font-serif text-3xl sm:text-4xl sm:text-5xl tabular-nums text-cream-50"
+        className="font-serif text-3xl tabular-nums text-cream-50 sm:text-5xl"
       />
       <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-saffron-200">
         {label}

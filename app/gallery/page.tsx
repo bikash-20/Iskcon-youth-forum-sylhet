@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Gallery from "@/components/Gallery";
 import Reveal from "@/components/Reveal";
 
@@ -29,11 +30,6 @@ export default function GalleryPage() {
     <article className="paper">
       {/* ----- Hero band ----- */}
       <section className="relative overflow-hidden">
-        {/* Warm halo behind the title */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(900px_420px_at_50%_-10%,rgba(245,165,36,0.18),transparent_65%)]"
-        />
         <div className="mx-auto max-w-5xl px-5 pt-20 pb-12 sm:pt-28 sm:pb-16">
           <Reveal>
             <p className="flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.28em] text-maroon-700/80">
@@ -122,12 +118,12 @@ export default function GalleryPage() {
                 Follow on Facebook
                 <span aria-hidden>→</span>
               </a>
-              <a
+              <Link
                 href="/events"
                 className="inline-flex items-center gap-2 rounded-full border border-maroon-700/30 px-5 py-2.5 text-sm font-medium text-maroon-800 transition-all hover:-translate-y-0.5 hover:bg-maroon-700/5"
               >
                 See upcoming events
-              </a>
+              </Link>
             </div>
           </Reveal>
         </div>
