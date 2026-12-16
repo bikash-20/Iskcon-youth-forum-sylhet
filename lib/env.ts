@@ -45,6 +45,9 @@ export const env = {
   // Public site
   PUBLIC_SITE_NAME: optional("PUBLIC_SITE_NAME", "ISKCON Youth Forum, Sylhet"),
   PUBLIC_SITE_URL: optional("PUBLIC_SITE_URL", "http://localhost:3000"),
+
+  // OpenRouter AI (Ask Gopal assistant). Configured on Vercel at runtime.
+  OPENROUTER_API_KEY: optional("OPENROUTER_API_KEY", ""),
 };
 
 export type Env = typeof env;

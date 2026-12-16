@@ -9,6 +9,7 @@ import "lenis/dist/lenis.css";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import AskGopal from "@/components/AskGopal";
 import MotionProvider from "@/components/MotionProvider";
 import LenisProvider from "@/components/LenisProvider";
 import PageTransition from "@/components/PageTransition";
@@ -144,6 +145,7 @@ export default function RootLayout({
               <PageTransition>{children}</PageTransition>
             </main>
             <Footer />
+            <AskGopal />
           </LenisProvider>
         </MotionProvider>
       </body>

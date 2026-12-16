@@ -1,0 +1,282 @@
+import { z } from "zod";
+
+import {
+  GOPAL_MODEL_CASCADE,
+  GOPAL_PROMPT_VERSION,
+  GOPAL_SYSTEM_PROMPT,
+  type GopalModelId,
+} from "@/lib/gopalPrompt";
+import type { AskGopalMessage } from "@/lib/schema";
+
+const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+const MAX_COMPLETION_TOKENS = 512;
+const MODEL_TEMPERATURE = 0.6;
+const MODEL_TIMEOUT_MS = 10_000;
+const TOTAL_CASCADE_BUDGET_MS = 26_000;
+
+const TextPartSchema = z.object({
+  type: z.string().optional(),
+  text: z.string().optional(),
+});
+
+const OpenRouterResponseSchema = z.object({
+  model: z.string().optional(),
+  choices: z
+    .array(
+      z.object({
+        message: z.object({
+          content: z
+            .union([z.string(), z.array(TextPartSchema), z.null()])
+            .optional(),
+        }),
+      }),
+    )
+    .min(1),
+  usage: z
+    .object({
+      prompt_tokens: z.number().optional(),
+      completion_tokens: z.number().optional(),
+    })
+    .optional(),
+});
+
+export type CascadeAttempt = {
+  model: GopalModelId;
+  status: number | "timeout" | "network_error" | "parse_error";
+  latencyMs: number;
+};
+
+export type GopalCascadeResult =
+  | {
+      ok: true;
+      reply: string;
+      model: string;
+      attempts: CascadeAttempt[];
+      latencyMs: number;
+      usage?: { promptTokens?: number; completionTokens?: number };
+    }
+  | {
+      ok: false;
+      code: "auth_error" | "upstream_unavailable";
+      attempts: CascadeAttempt[];
+      latencyMs: number;
+    };
+
+export type CascadeOptions = {
+  apiKey: string;
+  messages: AskGopalMessage[];
+  siteUrl: string;
+  siteName: string;
+  requestId: string;
+  models?: readonly GopalModelId[];
+  fetchFn?: typeof fetch;
+  perModelTimeoutMs?: number;
+  totalBudgetMs?: number;
+};
+
+function extractCleanText(
+  content: string | Array<{ type?: string; text?: string }> | null | undefined,
+): string {
+  if (!content) return "";
+  const raw =
+    typeof content === "string"
+      ? content
+      : content
+          .map((part) => (typeof part.text === "string" ? part.text : ""))
+          .join("");
+
+  // Strip reasoning tags emitted by some open-weight models before showing to devotees.
+  return raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
+async function callSingleModel(params: {
+  model: GopalModelId;
+  apiKey: string;
+  messages: AskGopalMessage[];
+  siteUrl: string;
+  siteName: string;
+  timeoutMs: number;
+  fetchFn: typeof fetch;
+}): Promise<
+  | {
+      ok: true;
+      reply: string;
+      resolvedModel: string;
+      usage?: { promptTokens?: number; completionTokens?: number };
+    }
+  | {
+      ok: false;
+      fatalAuth: boolean;
+      status: CascadeAttempt["status"];
+    }
+> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), params.timeoutMs);
+
+  try {
+    const response = await params.fetchFn(OPENROUTER_API_URL, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": params.siteUrl,
+        "X-Title": `${params.siteName} — Ask Gopal`,
+      },
+      body: JSON.stringify({
+        model: params.model,
+        max_tokens: MAX_COMPLETION_TOKENS,
+        temperature: MODEL_TEMPERATURE,
+        messages: [
+          { role: "system", content: GOPAL_SYSTEM_PROMPT },
+          ...params.messages,
+        ],
+      }),
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, fatalAuth: true, status: response.status };
+    }
+
+    if (!response.ok) {
+      return { ok: false, fatalAuth: false, status: response.status };
+    }
+
+    const rawJson: unknown = await response.json().catch(() => null);
+    const parsed = OpenRouterResponseSchema.safeParse(rawJson);
+    if (!parsed.success) {
+      return { ok: false, fatalAuth: false, status: "parse_error" };
+    }
+
+    const reply = extractCleanText(parsed.data.choices[0]?.message.content);
+    if (!reply) {
+      return { ok: false, fatalAuth: false, status: "parse_error" };
+    }
+
+    return {
+      ok: true,
+      reply,
+      resolvedModel: parsed.data.model ?? params.model,
+      usage: parsed.data.usage
+        ? {
+            promptTokens: parsed.data.usage.prompt_tokens,
+            completionTokens: parsed.data.usage.completion_tokens,
+          }
+        : undefined,
+    };
+  } catch (err: unknown) {
+    const isAbort = err instanceof Error && err.name === "AbortError";
+    return {
+      ok: false,
+      fatalAuth: false,
+      status: isAbort ? "timeout" : "network_error",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Executes the free OpenRouter model cascade in order.
+ * Escalates on rate limits (429), provider outages (5xx/404), timeouts, or malformed output,
+ * while failing fast on authentication errors (401/403).
+ */
+export async function callGopalCascade(
+  options: CascadeOptions,
+): Promise<GopalCascadeResult> {
+  const models = options.models ?? GOPAL_MODEL_CASCADE;
+  const fetchFn = options.fetchFn ?? fetch;
+  const perModelTimeoutMs = options.perModelTimeoutMs ?? MODEL_TIMEOUT_MS;
+  const totalBudgetMs = options.totalBudgetMs ?? TOTAL_CASCADE_BUDGET_MS;
+
+  const startedAt = Date.now();
+  const attempts: CascadeAttempt[] = [];
+
+  for (const model of models) {
+    const elapsed = Date.now() - startedAt;
+    const remainingBudget = totalBudgetMs - elapsed;
+    if (remainingBudget <= 500) break;
+
+    const attemptStart = Date.now();
+    const result = await callSingleModel({
+      model,
+      apiKey: options.apiKey,
+      messages: options.messages,
+      siteUrl: options.siteUrl,
+      siteName: options.siteName,
+      timeoutMs: Math.min(perModelTimeoutMs, remainingBudget),
+      fetchFn,
+    });
+    const attemptLatency = Date.now() - attemptStart;
+
+    if (result.ok) {
+      attempts.push({ model, status: 200, latencyMs: attemptLatency });
+      const totalLatency = Date.now() - startedAt;
+
+      // Structured observability log without PII or credentials.
+      // eslint-disable-next-line no-console
+      console.info(
+        JSON.stringify({
+          event: "ask_gopal.success",
+          requestId: options.requestId,
+          promptVersion: GOPAL_PROMPT_VERSION,
+          model: result.resolvedModel,
+          attemptCount: attempts.length,
+          latencyMs: totalLatency,
+          promptTokens: result.usage?.promptTokens,
+          completionTokens: result.usage?.completionTokens,
+        }),
+      );
+
+      return {
+        ok: true,
+        reply: result.reply,
+        model: result.resolvedModel,
+        attempts,
+        latencyMs: totalLatency,
+        usage: result.usage,
+      };
+    }
+
+    attempts.push({ model, status: result.status, latencyMs: attemptLatency });
+
+    if (result.fatalAuth) {
+      const totalLatency = Date.now() - startedAt;
+      // eslint-disable-next-line no-console
+      console.error(
+        JSON.stringify({
+          event: "ask_gopal.auth_error",
+          requestId: options.requestId,
+          model,
+          status: result.status,
+          latencyMs: totalLatency,
+        }),
+      );
+      return {
+        ok: false,
+        code: "auth_error",
+        attempts,
+        latencyMs: totalLatency,
+      };
+    }
+  }
+
+  const totalLatency = Date.now() - startedAt;
+  // eslint-disable-next-line no-console
+  console.warn(
+    JSON.stringify({
+      event: "ask_gopal.cascade_exhausted",
+      requestId: options.requestId,
+      promptVersion: GOPAL_PROMPT_VERSION,
+      attempts,
+      latencyMs: totalLatency,
+    }),
+  );
+
+  return {
+    ok: false,
+    code: "upstream_unavailable",
+    attempts,
+    latencyMs: totalLatency,
+  };
+}

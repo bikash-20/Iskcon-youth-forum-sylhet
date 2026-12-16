@@ -75,3 +75,23 @@ export type VolunteerInput = z.infer<typeof VolunteerSchema>;
 export const AdminLoginSchema = z.object({
   password: z.string().min(1).max(200),
 });
+
+export const AskGopalMessageSchema = z.object({
+  // Restrict to user/assistant only so clients can never inject a system prompt.
+  role: z.enum(["user", "assistant"]),
+  content: trimmed(1000),
+});
+
+export const AskGopalSchema = z.object({
+  messages: z
+    .array(AskGopalMessageSchema)
+    .min(1, "Please enter a message.")
+    .max(12, "Conversation window exceeded. Please start a fresh chat.")
+    .refine(
+      (items) => items[items.length - 1]?.role === "user",
+      "The latest message must be from the user.",
+    ),
+});
+
+export type AskGopalMessage = z.infer<typeof AskGopalMessageSchema>;
+export type AskGopalInput = z.infer<typeof AskGopalSchema>;
