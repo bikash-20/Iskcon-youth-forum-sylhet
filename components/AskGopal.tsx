@@ -5,14 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { GOPAL_OPENING_GREETING } from "@/lib/gopalPrompt";
-
-type ChatRole = "user" | "assistant";
-
-type ChatMessage = {
-  id: string;
-  role: ChatRole;
-  content: string;
-};
+import {
+  clearGopalHistory,
+  GOPAL_MEMORY_LIMIT,
+  readGopalHistory,
+  trimGopalHistory,
+  writeGopalHistory,
+  type StoredGopalMessage,
+} from "@/lib/gopalStorage";
 
 type ApiSuccess = {
   ok: true;
@@ -25,7 +25,6 @@ type ApiFailure = {
 };
 
 const MAX_INPUT_CHARS = 1000;
-const MAX_API_HISTORY = 12;
 const CLIENT_TIMEOUT_MS = 29_000;
 
 const QUICK_PROMPTS = [
@@ -35,7 +34,7 @@ const QUICK_PROMPTS = [
   "How can I volunteer for seva?",
 ] as const;
 
-const INITIAL_MESSAGE: ChatMessage = {
+const INITIAL_MESSAGE: StoredGopalMessage = {
   id: "gopal-greeting",
   role: "assistant",
   content: GOPAL_OPENING_GREETING,
@@ -48,15 +47,37 @@ function makeId(prefix: string): string {
 export default function AskGopal() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  const [history, setHistory] = useState<StoredGopalMessage[]>([]);
+  const [hydrated, setHydrated] = useState(false);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [failedHistory, setFailedHistory] = useState<ChatMessage[] | null>(null);
+  const [failedHistory, setFailedHistory] = useState<
+    StoredGopalMessage[] | null
+  >(null);
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  // Hydrate the last 5 saved messages from localStorage on mount (SSR-safe).
+  useEffect(() => {
+    const saved = readGopalHistory();
+    if (saved.length > 0) {
+      setHistory(saved);
+    }
+    setHydrated(true);
+  }, []);
+
+  // Persist the last 5 messages to localStorage whenever conversation history changes.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (history.length === 0) {
+      clearGopalHistory();
+      return;
+    }
+    writeGopalHistory(history);
+  }, [history, hydrated]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +96,7 @@ export default function AskGopal() {
     const container = listRef.current;
     if (!container) return;
     container.scrollTop = container.scrollHeight;
-  }, [messages, loading, errorText, open]);
+  }, [history, loading, errorText, open]);
 
   useEffect(() => {
     return () => {
@@ -87,7 +108,7 @@ export default function AskGopal() {
     return null;
   }
 
-  const sendHistory = async (nextMessages: ChatMessage[]) => {
+  const sendHistory = async (nextHistory: StoredGopalMessage[]) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -100,11 +121,10 @@ export default function AskGopal() {
     setErrorText(null);
     setFailedHistory(null);
 
-    // Strip the synthetic opening greeting and cap history to the server schema limit.
-    const apiPayload = nextMessages
-      .filter((m) => m.id !== INITIAL_MESSAGE.id)
-      .slice(-MAX_API_HISTORY)
-      .map(({ role, content }) => ({ role, content }));
+    // Send only the last 5 messages so the model remembers recent context cleanly.
+    const apiPayload = trimGopalHistory(nextHistory).map(
+      ({ role, content }) => ({ role, content }),
+    );
 
     try {
       const res = await fetch("/api/ask-gopal", {
@@ -125,21 +145,23 @@ export default function AskGopal() {
             ? json.error.message
             : "Could not reach Gopal right now. Please try again shortly.";
         setErrorText(message);
-        setFailedHistory(nextMessages);
+        setFailedHistory(nextHistory);
         return;
       }
 
-      setMessages((prev) => [
-        ...prev,
-        { id: makeId("gopal"), role: "assistant", content: json.data.reply },
-      ]);
+      setHistory((prev) =>
+        trimGopalHistory([
+          ...prev,
+          { id: makeId("gopal"), role: "assistant", content: json.data.reply },
+        ]),
+      );
     } catch (err: unknown) {
       if (err instanceof Error && err.name === "AbortError") {
         setErrorText("The request timed out. Please try again.");
       } else {
         setErrorText("Network error. Please check your connection and retry.");
       }
-      setFailedHistory(nextMessages);
+      setFailedHistory(nextHistory);
     } finally {
       window.clearTimeout(timeoutId);
       setLoading(false);
@@ -150,20 +172,21 @@ export default function AskGopal() {
     const trimmed = rawText.trim();
     if (!trimmed || loading) return;
 
-    const userMsg: ChatMessage = {
+    const userMsg: StoredGopalMessage = {
       id: makeId("user"),
       role: "user",
       content: trimmed.slice(0, MAX_INPUT_CHARS),
     };
-    const nextMessages = [...messages, userMsg];
-    setMessages(nextMessages);
+    const nextHistory = trimGopalHistory([...history, userMsg]);
+    setHistory(nextHistory);
     setDraft("");
-    void sendHistory(nextMessages);
+    void sendHistory(nextHistory);
   };
 
   const resetChat = () => {
     abortRef.current?.abort();
-    setMessages([INITIAL_MESSAGE]);
+    clearGopalHistory();
+    setHistory([]);
     setDraft("");
     setLoading(false);
     setErrorText(null);
@@ -171,7 +194,8 @@ export default function AskGopal() {
     inputRef.current?.focus();
   };
 
-  const showQuickPrompts = messages.length === 1 && !loading;
+  const visibleMessages = [INITIAL_MESSAGE, ...history];
+  const showQuickPrompts = history.length === 0 && !loading;
 
   return (
     <>
@@ -180,7 +204,7 @@ export default function AskGopal() {
           role="dialog"
           aria-modal="false"
           aria-label="Ask Gopal — IYF Sylhet Seva Assistant"
-          className="fixed inset-x-3 bottom-20 z-50 flex max-h-[min(590px,76svh)] flex-col overflow-hidden rounded-3xl border border-maroon-700/20 bg-cream-50 shadow-[0_28px_72px_-20px_rgba(71,2,8,0.45)] sm:inset-x-auto sm:right-6 sm:bottom-24 sm:w-[400px]"
+          className="fixed inset-x-3 bottom-20 z-50 flex max-h-[min(600px,76svh)] flex-col overflow-hidden rounded-3xl border border-maroon-700/20 bg-cream-50 shadow-[0_28px_72px_-20px_rgba(71,2,8,0.45)] sm:inset-x-auto sm:right-6 sm:bottom-24 sm:w-[400px]"
         >
           {/* Velvet Crimson Header */}
           <header className="bg-crimson-velvet flex items-center justify-between gap-3 px-5 py-4 text-cream-100">
@@ -213,8 +237,8 @@ export default function AskGopal() {
               <button
                 type="button"
                 onClick={resetChat}
-                aria-label="Start new conversation"
-                title="New chat"
+                aria-label="Clear saved chat history and start new conversation"
+                title="Clear chat"
                 className="focus-saffron grid h-9 w-9 place-items-center rounded-full border border-cream-100/25 text-cream-100/90 transition-colors hover:bg-cream-100/15 hover:text-cream-100"
               >
                 <svg
@@ -258,7 +282,7 @@ export default function AskGopal() {
             data-lenis-prevent
             className="flex-1 space-y-4 overflow-y-auto bg-cream-50 px-4 py-5 sm:px-5"
           >
-            {messages.map((msg) => {
+            {visibleMessages.map((msg) => {
               const isUser = msg.role === "user";
               return (
                 <div
@@ -341,7 +365,7 @@ export default function AskGopal() {
               e.preventDefault();
               submitPrompt(draft);
             }}
-            className="border-t border-maroon-700/15 bg-cream-100/80 p-3"
+            className="border-t border-maroon-700/15 bg-cream-100/80 px-3 pt-3 pb-2.5"
           >
             <div className="flex items-center gap-2">
               <label htmlFor="ask-gopal-input" className="sr-only">
@@ -380,6 +404,9 @@ export default function AskGopal() {
                 </svg>
               </button>
             </div>
+            <p className="mt-1.5 text-center text-[10px] text-ink-700/60">
+              Last {GOPAL_MEMORY_LIMIT} messages saved locally in your browser
+            </p>
           </form>
         </section>
       )}

@@ -6,6 +6,7 @@ import {
   GOPAL_SYSTEM_PROMPT,
   type GopalModelId,
 } from "@/lib/gopalPrompt";
+import { GOPAL_MEMORY_LIMIT } from "@/lib/gopalStorage";
 import type { AskGopalMessage } from "@/lib/schema";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -122,6 +123,19 @@ async function readUpstreamErrorDetail(response: Response): Promise<string | und
   return msg ? sanitizeErrorDetail(msg) : undefined;
 }
 
+/**
+ * Keeps the last 5 messages for model memory and drops any leading assistant
+ * turn so strict chat-template providers (e.g. Gemma/Nemotron) always receive
+ * a user message first after the system prompt.
+ */
+function buildModelContextMessages(
+  messages: readonly AskGopalMessage[],
+): AskGopalMessage[] {
+  const recent = messages.slice(-GOPAL_MEMORY_LIMIT);
+  const firstUserIdx = recent.findIndex((m) => m.role === "user");
+  return firstUserIdx > 0 ? recent.slice(firstUserIdx) : recent;
+}
+
 async function callSingleModel(params: {
   model: GopalModelId;
   apiKey: string;
@@ -169,7 +183,7 @@ async function callSingleModel(params: {
         temperature: MODEL_TEMPERATURE,
         messages: [
           { role: "system", content: GOPAL_SYSTEM_PROMPT },
-          ...params.messages,
+          ...buildModelContextMessages(params.messages),
         ],
       }),
     });
