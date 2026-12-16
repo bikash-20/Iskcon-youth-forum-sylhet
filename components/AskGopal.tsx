@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { GOPAL_OPENING_GREETING } from "@/lib/gopalPrompt";
 import {
@@ -12,11 +12,12 @@ import {
   writeGopalHistory,
   type StoredGopalMessage,
 } from "@/lib/gopalStorage";
+import { prefersReducedMotion } from "@/lib/gsap";
 
-type ApiSuccess = {
-  ok: true;
-  data: { reply: string; model: string; requestId: string };
-};
+type SseEvent =
+  | { type: "delta"; text: string }
+  | { type: "done"; model?: string; requestId?: string }
+  | { type: "error"; message?: string };
 
 type ApiFailure = {
   ok: false;
@@ -24,7 +25,9 @@ type ApiFailure = {
 };
 
 const MAX_INPUT_CHARS = 1000;
-const CLIENT_TIMEOUT_MS = 29_000;
+const CLIENT_CONNECT_TIMEOUT_MS = 29_000;
+const STREAM_IDLE_TIMEOUT_MS = 18_000;
+const TOKEN_REVEAL_INTERVAL_MS = 22;
 
 const QUICK_PROMPTS = [
   "What are today's darshan & arati timings?",
@@ -43,6 +46,10 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function splitIntoDisplayTokens(chunk: string): string[] {
+  return chunk.match(/\S+\s*|\s+/g) ?? [chunk];
+}
+
 export default function AskGopal() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -50,6 +57,7 @@ export default function AskGopal() {
   const [hydrated, setHydrated] = useState(false);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
   const [errorText, setErrorText] = useState<string | null>(null);
   const [failedHistory, setFailedHistory] = useState<
     StoredGopalMessage[] | null
@@ -58,6 +66,21 @@ export default function AskGopal() {
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const tokenQueueRef = useRef<string[]>([]);
+  const streamFinishedRef = useRef(false);
+  const assembledRef = useRef("");
+  const activeRunIdRef = useRef(0);
+
+  const stopRevealLoop = useCallback(() => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    tokenQueueRef.current = [];
+    streamFinishedRef.current = false;
+    assembledRef.current = "";
+  }, []);
 
   // Hydrate the last 5 saved messages from localStorage on mount (SSR-safe).
   useEffect(() => {
@@ -95,32 +118,105 @@ export default function AskGopal() {
     const container = listRef.current;
     if (!container) return;
     container.scrollTop = container.scrollHeight;
-  }, [history, loading, errorText, open]);
+  }, [history, streamingText, loading, errorText, open]);
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      stopRevealLoop();
     };
-  }, []);
+  }, [stopRevealLoop]);
 
   if (pathname.startsWith("/admin")) {
     return null;
   }
 
+  const commitCompletedReply = (runId: number) => {
+    if (runId !== activeRunIdRef.current) return;
+    const finalText = assembledRef.current.trim();
+    stopRevealLoop();
+    setStreamingText("");
+    setLoading(false);
+    if (finalText) {
+      setHistory((prev) =>
+        trimGopalHistory([
+          ...prev,
+          { id: makeId("gopal"), role: "assistant", content: finalText },
+        ]),
+      );
+    }
+  };
+
+  const ensureRevealLoop = (runId: number) => {
+    if (rafRef.current !== null) return;
+    let lastRevealAt = 0;
+
+    const tick = (now: number) => {
+      if (runId !== activeRunIdRef.current) {
+        rafRef.current = null;
+        return;
+      }
+
+      if (tokenQueueRef.current.length > 0) {
+        if (lastRevealAt === 0 || now - lastRevealAt >= TOKEN_REVEAL_INTERVAL_MS) {
+          const nextToken = tokenQueueRef.current.shift() ?? "";
+          assembledRef.current += nextToken;
+          setStreamingText(assembledRef.current);
+          lastRevealAt = now;
+        }
+        rafRef.current = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      rafRef.current = null;
+      if (streamFinishedRef.current) {
+        commitCompletedReply(runId);
+      }
+    };
+
+    rafRef.current = window.requestAnimationFrame(tick);
+  };
+
+  const enqueueDelta = (text: string, runId: number) => {
+    if (!text || runId !== activeRunIdRef.current) return;
+
+    if (prefersReducedMotion()) {
+      assembledRef.current += text;
+      setStreamingText(assembledRef.current);
+      return;
+    }
+
+    const tokens = splitIntoDisplayTokens(text);
+    tokenQueueRef.current.push(...tokens);
+    ensureRevealLoop(runId);
+  };
+
   const sendHistory = async (nextHistory: StoredGopalMessage[]) => {
     abortRef.current?.abort();
+    stopRevealLoop();
+
+    const runId = activeRunIdRef.current + 1;
+    activeRunIdRef.current = runId;
+
     const controller = new AbortController();
     abortRef.current = controller;
-    const timeoutId = window.setTimeout(
+    let timeoutId = window.setTimeout(
       () => controller.abort(),
-      CLIENT_TIMEOUT_MS,
+      CLIENT_CONNECT_TIMEOUT_MS,
     );
+    const refreshIdleTimeout = () => {
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(
+        () => controller.abort(),
+        STREAM_IDLE_TIMEOUT_MS,
+      );
+    };
 
     setLoading(true);
+    setStreamingText("");
     setErrorText(null);
     setFailedHistory(null);
 
-    // Send only the last 5 messages so the model remembers recent context cleanly.
     const apiPayload = trimGopalHistory(nextHistory).map(
       ({ role, content }) => ({ role, content }),
     );
@@ -129,41 +225,112 @@ export default function AskGopal() {
       const res = await fetch("/api/ask-gopal", {
         method: "POST",
         signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
         body: JSON.stringify({ messages: apiPayload }),
       });
 
-      const json = (await res.json().catch(() => null)) as
-        | ApiSuccess
-        | ApiFailure
-        | null;
-
-      if (!res.ok || !json || json.ok !== true) {
+      const contentType = res.headers.get("content-type") ?? "";
+      if (!res.ok || !contentType.includes("text/event-stream") || !res.body) {
+        const json = (await res.json().catch(() => null)) as ApiFailure | null;
         const message =
           json && json.ok === false && json.error?.message
             ? json.error.message
             : "Could not reach Gopal right now. Please try again shortly.";
         setErrorText(message);
         setFailedHistory(nextHistory);
+        setLoading(false);
         return;
       }
 
-      setHistory((prev) =>
-        trimGopalHistory([
-          ...prev,
-          { id: makeId("gopal"), role: "assistant", content: json.data.reply },
-        ]),
-      );
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let lineBuffer = "";
+      let streamError: string | null = null;
+      refreshIdleTimeout();
+
+      const processLine = (rawLine: string) => {
+        const line = rawLine.trim();
+        if (!line.startsWith("data:")) return;
+
+        const payload = line.slice(5).trim();
+        if (!payload) return;
+
+        let event: SseEvent;
+        try {
+          event = JSON.parse(payload) as SseEvent;
+        } catch {
+          return;
+        }
+
+        if (event.type === "delta" && typeof event.text === "string") {
+          enqueueDelta(event.text, runId);
+        } else if (event.type === "error") {
+          streamError =
+            event.message ?? "Stream interrupted. Please try again.";
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (runId !== activeRunIdRef.current) {
+          await reader.cancel().catch(() => undefined);
+          return;
+        }
+
+        refreshIdleTimeout();
+        lineBuffer += decoder.decode(value, { stream: true });
+        const lines = lineBuffer.split(/\r?\n/);
+        lineBuffer = lines.pop() ?? "";
+
+        for (const rawLine of lines) {
+          processLine(rawLine);
+        }
+      }
+
+      lineBuffer += decoder.decode();
+      if (lineBuffer.trim()) {
+        processLine(lineBuffer);
+      }
+
+      if (runId !== activeRunIdRef.current) return;
+
+      const hasAnyReply =
+        assembledRef.current.trim().length > 0 ||
+        tokenQueueRef.current.some((token) => token.trim().length > 0);
+
+      if (!hasAnyReply) {
+        stopRevealLoop();
+        setStreamingText("");
+        setErrorText(
+          streamError ??
+            "Could not reach Gopal right now. Please try again shortly.",
+        );
+        setFailedHistory(nextHistory);
+        setLoading(false);
+        return;
+      }
+
+      streamFinishedRef.current = true;
+      if (tokenQueueRef.current.length === 0 && rafRef.current === null) {
+        commitCompletedReply(runId);
+      }
     } catch (err: unknown) {
+      if (runId !== activeRunIdRef.current) return;
+      stopRevealLoop();
+      setStreamingText("");
       if (err instanceof Error && err.name === "AbortError") {
         setErrorText("The request timed out. Please try again.");
       } else {
         setErrorText("Network error. Please check your connection and retry.");
       }
       setFailedHistory(nextHistory);
+      setLoading(false);
     } finally {
       window.clearTimeout(timeoutId);
-      setLoading(false);
     }
   };
 
@@ -183,9 +350,12 @@ export default function AskGopal() {
   };
 
   const resetChat = () => {
+    activeRunIdRef.current += 1;
     abortRef.current?.abort();
+    stopRevealLoop();
     clearGopalHistory();
     setHistory([]);
+    setStreamingText("");
     setDraft("");
     setLoading(false);
     setErrorText(null);
@@ -195,6 +365,8 @@ export default function AskGopal() {
 
   const visibleMessages = [INITIAL_MESSAGE, ...history];
   const showQuickPrompts = history.length === 0 && !loading;
+  const showTypingDots = loading && streamingText.length === 0;
+  const showLiveBubble = loading && streamingText.length > 0;
 
   return (
     <>
@@ -236,8 +408,8 @@ export default function AskGopal() {
               <button
                 type="button"
                 onClick={resetChat}
-                aria-label="Clear saved chat history and start new conversation"
-                title="Clear chat"
+                aria-label="Start new conversation"
+                title="New chat"
                 className="focus-saffron grid h-9 w-9 place-items-center rounded-full border border-cream-100/25 text-cream-100/90 transition-colors hover:bg-cream-100/15 hover:text-cream-100"
               >
                 <svg
@@ -324,7 +496,7 @@ export default function AskGopal() {
               </div>
             )}
 
-            {loading && (
+            {showTypingDots && (
               <div
                 role="status"
                 aria-live="polite"
@@ -335,6 +507,24 @@ export default function AskGopal() {
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-maroon-700 [animation-delay:150ms]" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-maroon-700 [animation-delay:300ms]" />
                   <span className="sr-only">Gopal is composing a reply</span>
+                </div>
+              </div>
+            )}
+
+            {showLiveBubble && (
+              <div
+                aria-live="polite"
+                className="flex flex-col items-start"
+              >
+                <span className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-maroon-700/70">
+                  Gopal
+                </span>
+                <div className="max-w-[86%] whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-maroon-700/15 bg-cream-100 px-4 py-3 text-sm leading-relaxed text-ink-900">
+                  {streamingText}
+                  <span
+                    aria-hidden="true"
+                    className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse bg-maroon-700 align-middle"
+                  />
                 </div>
               </div>
             )}

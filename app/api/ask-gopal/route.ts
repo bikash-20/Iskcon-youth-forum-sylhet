@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 
 import { env } from "@/lib/env";
-import { fail, methodNotAllowed, ok, rateLimited } from "@/lib/http";
-import { callGopalCascade } from "@/lib/openrouter";
+import { fail, methodNotAllowed, rateLimited } from "@/lib/http";
+import { openGopalStreamCascade } from "@/lib/openrouter";
 import { getClientIp, rateLimit } from "@/lib/rateLimit";
 import { AskGopalSchema } from "@/lib/schema";
 
@@ -14,9 +14,12 @@ export const maxDuration = 30;
 const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW_SEC = 10 * 60;
 
+function encodeSseEvent(payload: Record<string, unknown>): Uint8Array {
+  return new TextEncoder().encode(`data: ${JSON.stringify(payload)}\n\n`);
+}
+
 export async function POST(req: Request) {
   const requestId = crypto.randomUUID();
-  const headers = { "X-Request-Id": requestId };
 
   const ip = getClientIp(req.headers);
   const rl = await rateLimit(
@@ -61,7 +64,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = await callGopalCascade({
+  const streamResult = await openGopalStreamCascade({
     apiKey,
     messages: parsed.data.messages,
     siteUrl: env.PUBLIC_SITE_URL,
@@ -69,23 +72,64 @@ export async function POST(req: Request) {
     requestId,
   });
 
-  if (!result.ok) {
+  if (!streamResult.ok) {
     const message =
-      result.code === "auth_error"
+      streamResult.code === "auth_error"
         ? "Hare Krishna! Ask Gopal is temporarily unavailable while temple configuration is being updated. Please try again shortly."
         : "Hare Krishna! All AI seva channels are momentarily busy. Please try again in a few moments, or reach us on the Contact page.";
 
-    return fail(503, message, result.code);
+    return fail(503, message, streamResult.code);
   }
 
-  return ok(
-    {
-      reply: result.reply,
-      model: result.model,
-      requestId,
+  const { firstToken, streamTokens, model } = streamResult;
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      try {
+        controller.enqueue(encodeSseEvent({ type: "delta", text: firstToken }));
+
+        for await (const token of streamTokens) {
+          controller.enqueue(encodeSseEvent({ type: "delta", text: token }));
+        }
+
+        controller.enqueue(
+          encodeSseEvent({ type: "done", model, requestId }),
+        );
+      } catch (err: unknown) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          JSON.stringify({
+            event: "ask_gopal.stream_interrupted",
+            requestId,
+            model,
+            detail: err instanceof Error ? err.message.slice(0, 140) : "unknown",
+          }),
+        );
+        controller.enqueue(
+          encodeSseEvent({
+            type: "error",
+            message: "Stream interrupted. Please try again.",
+          }),
+        );
+      } finally {
+        controller.close();
+      }
     },
-    { headers },
-  );
+    async cancel() {
+      await streamTokens.return();
+    },
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+      "X-Request-Id": requestId,
+    },
+  });
 }
 
 export function GET() {

@@ -12,33 +12,43 @@ import type { AskGopalMessage } from "@/lib/schema";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MAX_COMPLETION_TOKENS = 800;
 const MODEL_TEMPERATURE = 0.6;
-const MODEL_TIMEOUT_MS = 10_000;
+const FIRST_TOKEN_TIMEOUT_MS = 10_000;
 const TOTAL_CASCADE_BUDGET_MS = 26_000;
 const MAX_ERROR_DETAIL_CHARS = 180;
+const THINK_OPEN_TAG = "<think>";
+const THINK_CLOSE_TAG = "</think>";
 
 const TextPartSchema = z.object({
   type: z.string().optional(),
   text: z.string().optional(),
 });
 
-const OpenRouterResponseSchema = z.object({
+const StreamChunkSchema = z.object({
   model: z.string().optional(),
+  error: z
+    .object({
+      message: z.string().optional(),
+    })
+    .optional(),
   choices: z
     .array(
       z.object({
-        message: z.object({
-          content: z
-            .union([z.string(), z.array(TextPartSchema), z.null()])
-            .optional(),
-        }),
+        delta: z
+          .object({
+            content: z
+              .union([z.string(), z.array(TextPartSchema), z.null()])
+              .optional(),
+          })
+          .optional(),
+        message: z
+          .object({
+            content: z
+              .union([z.string(), z.array(TextPartSchema), z.null()])
+              .optional(),
+          })
+          .optional(),
       }),
     )
-    .min(1),
-  usage: z
-    .object({
-      prompt_tokens: z.number().optional(),
-      completion_tokens: z.number().optional(),
-    })
     .optional(),
 });
 
@@ -58,14 +68,14 @@ export type CascadeAttempt = {
   detail?: string;
 };
 
-export type GopalCascadeResult =
+export type GopalStreamResult =
   | {
       ok: true;
-      reply: string;
       model: string;
+      firstToken: string;
+      streamTokens: AsyncGenerator<string, void, void>;
       attempts: CascadeAttempt[];
-      latencyMs: number;
-      usage?: { promptTokens?: number; completionTokens?: number };
+      ttftMs: number;
     }
   | {
       ok: false;
@@ -82,7 +92,7 @@ export type CascadeOptions = {
   requestId: string;
   models?: readonly GopalModelId[];
   fetchFn?: typeof fetch;
-  perModelTimeoutMs?: number;
+  firstTokenTimeoutMs?: number;
   totalBudgetMs?: number;
 };
 
@@ -101,32 +111,9 @@ function sanitizeErrorDetail(raw: string): string {
     .slice(0, MAX_ERROR_DETAIL_CHARS);
 }
 
-function extractCleanText(
-  content: string | Array<{ type?: string; text?: string }> | null | undefined,
-): string {
-  if (!content) return "";
-  const raw =
-    typeof content === "string"
-      ? content
-      : content
-          .map((part) => (typeof part.text === "string" ? part.text : ""))
-          .join("");
-
-  // Strip reasoning tags emitted by some open-weight models before showing to devotees.
-  return raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-}
-
-async function readUpstreamErrorDetail(response: Response): Promise<string | undefined> {
-  const json: unknown = await response.json().catch(() => null);
-  const parsed = OpenRouterErrorSchema.safeParse(json);
-  const msg = parsed.success ? parsed.data.error?.message : undefined;
-  return msg ? sanitizeErrorDetail(msg) : undefined;
-}
-
 /**
  * Keeps the last 5 messages for model memory and drops any leading assistant
- * turn so strict chat-template providers (e.g. Gemma/Nemotron) always receive
- * a user message first after the system prompt.
+ * turn so strict chat-template providers always receive a user message first.
  */
 function buildModelContextMessages(
   messages: readonly AskGopalMessage[],
@@ -136,20 +123,201 @@ function buildModelContextMessages(
   return firstUserIdx > 0 ? recent.slice(firstUserIdx) : recent;
 }
 
-async function callSingleModel(params: {
+function extractDeltaText(
+  content: string | Array<{ type?: string; text?: string }> | null | undefined,
+): string {
+  if (!content) return "";
+  if (typeof content === "string") return content;
+  return content
+    .map((part) => (typeof part.text === "string" ? part.text : ""))
+    .join("");
+}
+
+/**
+ * Stateful streaming filter that removes `<think>...</think>` reasoning blocks
+ * even when tag boundaries are split across consecutive SSE token chunks.
+ */
+export function createThinkStripper() {
+  let inThink = false;
+  let pending = "";
+  let seenVisible = false;
+
+  const holdTailLength = (text: string, tag: string): number => {
+    const maxCheck = Math.min(text.length, tag.length - 1);
+    for (let len = maxCheck; len >= 1; len -= 1) {
+      if (tag.startsWith(text.slice(-len).toLowerCase())) {
+        return len;
+      }
+    }
+    return 0;
+  };
+
+  const push = (chunk: string): string => {
+    pending += chunk;
+    let output = "";
+
+    while (pending.length > 0) {
+      const lower = pending.toLowerCase();
+      if (inThink) {
+        const closeIdx = lower.indexOf(THINK_CLOSE_TAG);
+        if (closeIdx === -1) {
+          const keep = holdTailLength(pending, THINK_CLOSE_TAG);
+          pending = keep > 0 ? pending.slice(-keep) : "";
+          break;
+        }
+        pending = pending.slice(closeIdx + THINK_CLOSE_TAG.length);
+        inThink = false;
+        continue;
+      }
+
+      const openIdx = lower.indexOf(THINK_OPEN_TAG);
+      if (openIdx === -1) {
+        const keep = holdTailLength(pending, THINK_OPEN_TAG);
+        const safe = keep > 0 ? pending.slice(0, -keep) : pending;
+        pending = keep > 0 ? pending.slice(-keep) : "";
+        output += safe;
+        break;
+      }
+
+      output += pending.slice(0, openIdx);
+      pending = pending.slice(openIdx + THINK_OPEN_TAG.length);
+      inThink = true;
+    }
+
+    if (!seenVisible) {
+      const trimmedLead = output.replace(/^\s+/, "");
+      if (trimmedLead.length > 0) {
+        seenVisible = true;
+        return trimmedLead;
+      }
+      return "";
+    }
+    return output;
+  };
+
+  const flush = (): string => {
+    if (inThink || !pending) {
+      pending = "";
+      return "";
+    }
+    const rest = pending;
+    pending = "";
+    if (!seenVisible) {
+      const trimmed = rest.trimStart();
+      if (trimmed.length > 0) seenVisible = true;
+      return trimmed;
+    }
+    return rest;
+  };
+
+  return { push, flush };
+}
+
+async function readUpstreamErrorDetail(
+  response: Response,
+): Promise<string | undefined> {
+  const json: unknown = await response.json().catch(() => null);
+  const parsed = OpenRouterErrorSchema.safeParse(json);
+  const msg = parsed.success ? parsed.data.error?.message : undefined;
+  return msg ? sanitizeErrorDetail(msg) : undefined;
+}
+
+/**
+ * Parses OpenRouter SSE (`data: {...}\n\n`) chunks into visible text tokens.
+ * Tracks the resolved model name reported by OpenRouter in stream chunks.
+ */
+async function* parseOpenRouterSse(
+  body: ReadableStream<Uint8Array>,
+  meta: { resolvedModel: string },
+): AsyncGenerator<string, void, void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  const stripper = createThinkStripper();
+  let lineBuffer = "";
+  let completed = false;
+
+  const parseLine = (rawLine: string): string | null => {
+    const line = rawLine.trim();
+    if (!line.startsWith("data:")) return null;
+
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") return null;
+
+    let json: unknown;
+    try {
+      json = JSON.parse(payload);
+    } catch {
+      return null;
+    }
+
+    const parsed = StreamChunkSchema.safeParse(json);
+    if (!parsed.success) return null;
+
+    if (parsed.data.error?.message) {
+      throw new Error(parsed.data.error.message);
+    }
+    if (parsed.data.model) {
+      meta.resolvedModel = parsed.data.model;
+    }
+
+    const choice = parsed.data.choices?.[0];
+    const piece = extractDeltaText(
+      choice?.delta?.content ?? choice?.message?.content,
+    );
+    if (!piece) return null;
+
+    const visible = stripper.push(piece);
+    return visible || null;
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) {
+        completed = true;
+        break;
+      }
+
+      lineBuffer += decoder.decode(value, { stream: true });
+      const lines = lineBuffer.split(/\r?\n/);
+      lineBuffer = lines.pop() ?? "";
+
+      for (const rawLine of lines) {
+        const visible = parseLine(rawLine);
+        if (visible) yield visible;
+      }
+    }
+
+    lineBuffer += decoder.decode();
+    if (lineBuffer.trim()) {
+      const visible = parseLine(lineBuffer);
+      if (visible) yield visible;
+    }
+
+    const tail = stripper.flush();
+    if (tail) yield tail;
+  } finally {
+    if (!completed) {
+      await reader.cancel().catch(() => undefined);
+    }
+    reader.releaseLock();
+  }
+}
+
+async function tryStartModelStream(params: {
   model: GopalModelId;
   apiKey: string;
   messages: AskGopalMessage[];
   siteUrl: string;
   siteName: string;
-  timeoutMs: number;
+  firstTokenTimeoutMs: number;
   fetchFn: typeof fetch;
 }): Promise<
   | {
       ok: true;
-      reply: string;
       resolvedModel: string;
-      usage?: { promptTokens?: number; completionTokens?: number };
+      firstToken: string;
+      streamTokens: AsyncGenerator<string, void, void>;
     }
   | {
       ok: false;
@@ -159,7 +327,10 @@ async function callSingleModel(params: {
     }
 > {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), params.timeoutMs);
+  let gotFirstToken = false;
+  const timer = setTimeout(() => {
+    if (!gotFirstToken) controller.abort();
+  }, params.firstTokenTimeoutMs);
 
   try {
     const response = await params.fetchFn(OPENROUTER_API_URL, {
@@ -168,6 +339,7 @@ async function callSingleModel(params: {
       headers: {
         Authorization: `Bearer ${toAsciiHeader(params.apiKey, "")}`,
         "Content-Type": "application/json",
+        Accept: "text/event-stream",
         "HTTP-Referer": toAsciiHeader(
           params.siteUrl,
           "https://iyf-sylhet.vercel.app",
@@ -179,6 +351,7 @@ async function callSingleModel(params: {
       },
       body: JSON.stringify({
         model: params.model,
+        stream: true,
         max_tokens: MAX_COMPLETION_TOKENS,
         temperature: MODEL_TEMPERATURE,
         messages: [
@@ -189,48 +362,54 @@ async function callSingleModel(params: {
     });
 
     if (response.status === 401 || response.status === 403) {
+      clearTimeout(timer);
       const detail = await readUpstreamErrorDetail(response);
       return { ok: false, fatalAuth: true, status: response.status, detail };
     }
 
     if (!response.ok) {
+      clearTimeout(timer);
       const detail = await readUpstreamErrorDetail(response);
       return { ok: false, fatalAuth: false, status: response.status, detail };
     }
 
-    const rawJson: unknown = await response.json().catch(() => null);
-    const parsed = OpenRouterResponseSchema.safeParse(rawJson);
-    if (!parsed.success) {
+    if (!response.body) {
+      clearTimeout(timer);
       return {
         ok: false,
         fatalAuth: false,
         status: "parse_error",
-        detail: "Unexpected OpenRouter response shape",
+        detail: "Missing response stream body",
       };
     }
 
-    const reply = extractCleanText(parsed.data.choices[0]?.message.content);
-    if (!reply) {
+    const meta = { resolvedModel: String(params.model) };
+    const tokenGen = parseOpenRouterSse(response.body, meta);
+
+    // Wait for the first real visible token before committing to this model so
+    // silent empty streams or mid-handshake errors can still cascade cleanly.
+    const first = await tokenGen.next();
+    clearTimeout(timer);
+
+    if (first.done || !first.value) {
+      await tokenGen.return();
       return {
         ok: false,
         fatalAuth: false,
         status: "parse_error",
-        detail: "Empty completion content",
+        detail: "Empty stream completion",
       };
     }
 
+    gotFirstToken = true;
     return {
       ok: true,
-      reply,
-      resolvedModel: parsed.data.model ?? params.model,
-      usage: parsed.data.usage
-        ? {
-            promptTokens: parsed.data.usage.prompt_tokens,
-            completionTokens: parsed.data.usage.completion_tokens,
-          }
-        : undefined,
+      resolvedModel: meta.resolvedModel,
+      firstToken: first.value,
+      streamTokens: tokenGen,
     };
   } catch (err: unknown) {
+    clearTimeout(timer);
     const isAbort = err instanceof Error && err.name === "AbortError";
     const detail =
       err instanceof Error ? sanitizeErrorDetail(err.message) : undefined;
@@ -240,22 +419,21 @@ async function callSingleModel(params: {
       status: isAbort ? "timeout" : "network_error",
       detail,
     };
-  } finally {
-    clearTimeout(timer);
   }
 }
 
 /**
- * Executes the free OpenRouter model cascade in order.
- * Escalates on rate limits (429), provider outages (5xx/404), timeouts, or malformed output,
- * while failing fast on authentication errors (401/403).
+ * Opens a streaming OpenRouter completion using the free model cascade.
+ * Commits to a model only after receiving its first visible token; otherwise
+ * escalates cleanly to the next model in the cascade.
  */
-export async function callGopalCascade(
+export async function openGopalStreamCascade(
   options: CascadeOptions,
-): Promise<GopalCascadeResult> {
+): Promise<GopalStreamResult> {
   const models = options.models ?? GOPAL_MODEL_CASCADE;
   const fetchFn = options.fetchFn ?? fetch;
-  const perModelTimeoutMs = options.perModelTimeoutMs ?? MODEL_TIMEOUT_MS;
+  const firstTokenTimeoutMs =
+    options.firstTokenTimeoutMs ?? FIRST_TOKEN_TIMEOUT_MS;
   const totalBudgetMs = options.totalBudgetMs ?? TOTAL_CASCADE_BUDGET_MS;
 
   const startedAt = Date.now();
@@ -267,43 +445,40 @@ export async function callGopalCascade(
     if (remainingBudget <= 500) break;
 
     const attemptStart = Date.now();
-    const result = await callSingleModel({
+    const result = await tryStartModelStream({
       model,
       apiKey: options.apiKey,
       messages: options.messages,
       siteUrl: options.siteUrl,
       siteName: options.siteName,
-      timeoutMs: Math.min(perModelTimeoutMs, remainingBudget),
+      firstTokenTimeoutMs: Math.min(firstTokenTimeoutMs, remainingBudget),
       fetchFn,
     });
     const attemptLatency = Date.now() - attemptStart;
 
     if (result.ok) {
       attempts.push({ model, status: 200, latencyMs: attemptLatency });
-      const totalLatency = Date.now() - startedAt;
+      const ttftMs = Date.now() - startedAt;
 
-      // Structured observability log without PII or credentials.
       // eslint-disable-next-line no-console
       console.info(
         JSON.stringify({
-          event: "ask_gopal.success",
+          event: "ask_gopal.stream_started",
           requestId: options.requestId,
           promptVersion: GOPAL_PROMPT_VERSION,
           model: result.resolvedModel,
           attemptCount: attempts.length,
-          latencyMs: totalLatency,
-          promptTokens: result.usage?.promptTokens,
-          completionTokens: result.usage?.completionTokens,
+          ttftMs,
         }),
       );
 
       return {
         ok: true,
-        reply: result.reply,
         model: result.resolvedModel,
+        firstToken: result.firstToken,
+        streamTokens: result.streamTokens,
         attempts,
-        latencyMs: totalLatency,
-        usage: result.usage,
+        ttftMs,
       };
     }
 
