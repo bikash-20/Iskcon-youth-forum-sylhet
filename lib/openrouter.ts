@@ -9,10 +9,11 @@ import {
 import type { AskGopalMessage } from "@/lib/schema";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MAX_COMPLETION_TOKENS = 512;
+const MAX_COMPLETION_TOKENS = 800;
 const MODEL_TEMPERATURE = 0.6;
 const MODEL_TIMEOUT_MS = 10_000;
 const TOTAL_CASCADE_BUDGET_MS = 26_000;
+const MAX_ERROR_DETAIL_CHARS = 180;
 
 const TextPartSchema = z.object({
   type: z.string().optional(),
@@ -40,10 +41,20 @@ const OpenRouterResponseSchema = z.object({
     .optional(),
 });
 
+const OpenRouterErrorSchema = z.object({
+  error: z
+    .object({
+      message: z.string().optional(),
+      code: z.union([z.string(), z.number()]).optional(),
+    })
+    .optional(),
+});
+
 export type CascadeAttempt = {
   model: GopalModelId;
   status: number | "timeout" | "network_error" | "parse_error";
   latencyMs: number;
+  detail?: string;
 };
 
 export type GopalCascadeResult =
@@ -74,6 +85,21 @@ export type CascadeOptions = {
   totalBudgetMs?: number;
 };
 
+/**
+ * Strips non-ASCII characters from HTTP header values so Node's Web Fetch
+ * (undici) never throws a ByteString TypeError on Unicode punctuation.
+ */
+function toAsciiHeader(value: string, fallback: string): string {
+  const cleaned = value.replace(/[^\x20-\x7E]/g, "").trim();
+  return cleaned || fallback;
+}
+
+function sanitizeErrorDetail(raw: string): string {
+  return raw
+    .replace(/sk-or-[a-zA-Z0-9_-]+/g, "[redacted]")
+    .slice(0, MAX_ERROR_DETAIL_CHARS);
+}
+
 function extractCleanText(
   content: string | Array<{ type?: string; text?: string }> | null | undefined,
 ): string {
@@ -87,6 +113,13 @@ function extractCleanText(
 
   // Strip reasoning tags emitted by some open-weight models before showing to devotees.
   return raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
+async function readUpstreamErrorDetail(response: Response): Promise<string | undefined> {
+  const json: unknown = await response.json().catch(() => null);
+  const parsed = OpenRouterErrorSchema.safeParse(json);
+  const msg = parsed.success ? parsed.data.error?.message : undefined;
+  return msg ? sanitizeErrorDetail(msg) : undefined;
 }
 
 async function callSingleModel(params: {
@@ -108,6 +141,7 @@ async function callSingleModel(params: {
       ok: false;
       fatalAuth: boolean;
       status: CascadeAttempt["status"];
+      detail?: string;
     }
 > {
   const controller = new AbortController();
@@ -118,10 +152,16 @@ async function callSingleModel(params: {
       method: "POST",
       signal: controller.signal,
       headers: {
-        Authorization: `Bearer ${params.apiKey}`,
+        Authorization: `Bearer ${toAsciiHeader(params.apiKey, "")}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": params.siteUrl,
-        "X-Title": `${params.siteName} — Ask Gopal`,
+        "HTTP-Referer": toAsciiHeader(
+          params.siteUrl,
+          "https://iyf-sylhet.vercel.app",
+        ),
+        "X-Title": toAsciiHeader(
+          `${params.siteName} - Ask Gopal`,
+          "IYF Sylhet - Ask Gopal",
+        ),
       },
       body: JSON.stringify({
         model: params.model,
@@ -135,22 +175,34 @@ async function callSingleModel(params: {
     });
 
     if (response.status === 401 || response.status === 403) {
-      return { ok: false, fatalAuth: true, status: response.status };
+      const detail = await readUpstreamErrorDetail(response);
+      return { ok: false, fatalAuth: true, status: response.status, detail };
     }
 
     if (!response.ok) {
-      return { ok: false, fatalAuth: false, status: response.status };
+      const detail = await readUpstreamErrorDetail(response);
+      return { ok: false, fatalAuth: false, status: response.status, detail };
     }
 
     const rawJson: unknown = await response.json().catch(() => null);
     const parsed = OpenRouterResponseSchema.safeParse(rawJson);
     if (!parsed.success) {
-      return { ok: false, fatalAuth: false, status: "parse_error" };
+      return {
+        ok: false,
+        fatalAuth: false,
+        status: "parse_error",
+        detail: "Unexpected OpenRouter response shape",
+      };
     }
 
     const reply = extractCleanText(parsed.data.choices[0]?.message.content);
     if (!reply) {
-      return { ok: false, fatalAuth: false, status: "parse_error" };
+      return {
+        ok: false,
+        fatalAuth: false,
+        status: "parse_error",
+        detail: "Empty completion content",
+      };
     }
 
     return {
@@ -166,10 +218,13 @@ async function callSingleModel(params: {
     };
   } catch (err: unknown) {
     const isAbort = err instanceof Error && err.name === "AbortError";
+    const detail =
+      err instanceof Error ? sanitizeErrorDetail(err.message) : undefined;
     return {
       ok: false,
       fatalAuth: false,
       status: isAbort ? "timeout" : "network_error",
+      detail,
     };
   } finally {
     clearTimeout(timer);
@@ -238,7 +293,12 @@ export async function callGopalCascade(
       };
     }
 
-    attempts.push({ model, status: result.status, latencyMs: attemptLatency });
+    attempts.push({
+      model,
+      status: result.status,
+      latencyMs: attemptLatency,
+      detail: result.detail,
+    });
 
     if (result.fatalAuth) {
       const totalLatency = Date.now() - startedAt;
@@ -249,6 +309,7 @@ export async function callGopalCascade(
           requestId: options.requestId,
           model,
           status: result.status,
+          detail: result.detail,
           latencyMs: totalLatency,
         }),
       );
