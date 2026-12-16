@@ -72,17 +72,17 @@ export default function LiveDarshanCard() {
   }, []);
 
   return (
-    <section className="sheet-overlap relative z-30 rounded-t-[2rem] bg-maroon-800 pt-24 pb-32 text-cream-50 sm:rounded-t-[2.75rem] sm:pt-28 sm:pb-36">
+    <section className="bg-crimson-velvet sheet-overlap relative z-30 rounded-t-[2rem] pt-24 pb-32 text-cream-100 sm:rounded-t-[2.75rem] sm:pt-28 sm:pb-36">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
           <div className="lg:col-span-6">
-            <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-saffron-200/90">
+            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.24em] text-cream-100/80">
               Sandhyā Arati · Evening Kīrtan
             </p>
-            <h2 className="mt-3 font-serif text-4xl text-cream-50 display-tight sm:text-5xl">
+            <h2 className="mt-3 font-display-soft text-4xl font-extrabold text-cream-100 sm:text-5xl">
               Live darshan from the mandir.
             </h2>
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-cream-50/80 sm:text-lg">
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-cream-100/85 sm:text-lg">
               Evening arati, kīrtan, and major festival broadcasts go live from
               Sri Sri Radha Madhava Mandir on our Facebook page and Gauradesh
               TV. Join wherever you are.
@@ -93,7 +93,7 @@ export default function LiveDarshanCard() {
                 href="https://www.facebook.com/iyfsyl"
                 target="_blank"
                 rel="noreferrer"
-                className="focus-saffron inline-flex min-h-[44px] items-center gap-2 rounded-full bg-cream-50 px-6 py-2.5 text-sm font-medium text-maroon-900 transition-colors hover:bg-saffron-100"
+                className="focus-saffron inline-flex min-h-[44px] items-center gap-2 rounded-full bg-cream-100 px-6 py-2.5 text-sm font-semibold text-maroon-800 transition-colors hover:bg-cream-50"
               >
                 <span>Watch on Facebook</span>
                 <span aria-hidden="true">↗</span>
@@ -102,7 +102,7 @@ export default function LiveDarshanCard() {
                 href="https://www.youtube.com/results?search_query=gauradesh+tv"
                 target="_blank"
                 rel="noreferrer"
-                className="focus-saffron inline-flex min-h-[44px] items-center gap-2 rounded-full border border-cream-50/30 px-6 py-2.5 text-sm font-medium text-cream-50 transition-colors hover:bg-cream-50/10"
+                className="focus-saffron inline-flex min-h-[44px] items-center gap-2 rounded-full border border-cream-100/35 px-6 py-2.5 text-sm font-medium text-cream-100 transition-colors hover:bg-cream-100/10"
               >
                 <span>Gauradesh TV</span>
                 <span aria-hidden="true">↗</span>
@@ -112,22 +112,22 @@ export default function LiveDarshanCard() {
 
           {/* Real Bangladesh time & daily arati ledger */}
           <div className="lg:col-span-6">
-            <div className="rounded-3xl border border-cream-50/15 bg-maroon-900/60 p-7 sm:p-9">
-              <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-cream-50/15 pb-5">
+            <div className="rounded-3xl border border-cream-100/20 bg-maroon-950/35 p-7 backdrop-blur-sm sm:p-9">
+              <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-cream-100/20 pb-5">
                 <div>
-                  <p className="font-sans text-[11px] uppercase tracking-[0.22em] text-saffron-200/85">
+                  <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.22em] text-cream-200/85">
                     Today in Sylhet (BST)
                   </p>
-                  <p className="mt-1 font-serif text-3xl tabular-nums text-cream-50">
+                  <p className="mt-1 font-display-soft text-3xl font-bold tabular-nums text-cream-100">
                     {status ? status.clock : "Daily Arati Schedule"}
                   </p>
                 </div>
                 {status && (
                   <span
-                    className={`rounded-full border px-3 py-1 font-sans text-[11px] uppercase tracking-[0.16em] ${
+                    className={`rounded-full border px-3 py-1 font-sans text-[11px] font-medium uppercase tracking-[0.16em] ${
                       status.isOpen
-                        ? "border-saffron-300/40 bg-saffron-500/15 text-saffron-200"
-                        : "border-cream-50/20 bg-cream-50/5 text-cream-50/75"
+                        ? "border-cream-100/40 bg-cream-100/15 text-cream-100"
+                        : "border-cream-100/20 bg-cream-100/5 text-cream-100/75"
                     }`}
                   >
                     {status.isOpen ? "Darshan Open" : "Temple Resting"}

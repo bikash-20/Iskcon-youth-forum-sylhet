@@ -35,7 +35,7 @@ export default function ProgramsPage() {
         <p className="font-sans text-[11px] uppercase tracking-[0.24em] text-maroon-700/80">
           Youth Programs & Courses · IYF Sylhet
         </p>
-        <h1 className="mt-3 font-serif text-5xl text-ink-900 display-tight sm:text-6xl">
+        <h1 className="mt-3 font-display-soft text-5xl font-extrabold text-maroon-800 sm:text-6xl">
           Youth Courses & Study Circles
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-800/80">

@@ -34,7 +34,7 @@ export default function AboutPage() {
         <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
           About
         </p>
-        <h1 className="mt-3 font-serif text-5xl sm:text-6xl text-ink-900 tracking-tightish">
+        <h1 className="mt-3 font-display-soft text-5xl font-extrabold text-maroon-800 sm:text-6xl">
           A small community, kept on purpose.
         </h1>
       </div>
@@ -52,7 +52,7 @@ export default function AboutPage() {
           Bhagavad-gita classes and satsanga, and we leave a little softer than we arrived.
         </p>
 
-        <h2 className="mt-12 font-serif text-3xl text-ink-900">What we do</h2>
+        <h2 className="mt-12 font-display-soft text-3xl font-extrabold text-maroon-800">What we do</h2>
         <ul className="mt-5 space-y-3">
           <li>
             <span className="font-medium text-ink-900">Satsanga & study.</span>{" "}
@@ -76,7 +76,7 @@ export default function AboutPage() {
           </li>
         </ul>
 
-        <h2 className="mt-12 font-serif text-3xl text-ink-900">
+        <h2 className="mt-12 font-display-soft text-3xl font-extrabold text-maroon-800">
           Our lineage, in two paragraphs
         </h2>
         <p className="mt-4">
@@ -102,9 +102,9 @@ export default function AboutPage() {
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
           {DEITIES.map((d, i) => (
             <MotionCard key={d.name} as="li" delay={i * 0.08} className="h-full">
-              <div className="h-full rounded-xl border border-maroon-700/10 bg-cream-50 p-4 shadow-soft">
-                <p className="font-deva text-lg text-ink-900">{d.name}</p>
-                <p className="mt-1 text-sm text-ink-800/70">{d.note}</p>
+              <div className="h-full rounded-2xl border border-maroon-700/15 bg-cream-100 p-5 shadow-soft">
+                <p className="font-display-soft text-lg font-bold text-maroon-800">{d.name}</p>
+                <p className="mt-1 text-sm text-ink-800/75">{d.note}</p>
               </div>
             </MotionCard>
           ))}

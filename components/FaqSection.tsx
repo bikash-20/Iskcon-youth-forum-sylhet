@@ -87,7 +87,7 @@ export default function FaqSection() {
                       onClick={() => setOpenIndex(isOpen ? null : index)}
                       className="focus-saffron flex w-full items-center justify-between gap-6 py-6 text-left transition-colors hover:text-maroon-700"
                     >
-                      <span className="font-serif text-xl font-medium text-ink-900 sm:text-2xl">
+                      <span className="font-display-soft text-xl font-bold text-maroon-900 sm:text-2xl">
                         {faq.question}
                       </span>
                       <span

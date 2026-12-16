@@ -35,7 +35,7 @@ export default function VisitPage() {
         <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
           Visit Us
         </p>
-        <h1 className="mt-3 font-serif text-5xl sm:text-6xl text-ink-900 tracking-tightish">
+        <h1 className="mt-3 font-display-soft text-5xl font-extrabold text-maroon-800 sm:text-6xl">
           Visit Sylhet ISKCON Mondir
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-800/80">
@@ -58,11 +58,11 @@ export default function VisitPage() {
             </div>
           </MotionCard>
           <MotionCard delay={0.1} className="lg:col-span-2">
-            <div className="h-full rounded-2xl border border-maroon-700/10 bg-cream-50 p-7 shadow-soft">
-              <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
+            <div className="bg-crimson-velvet h-full rounded-3xl border border-cream-100/20 p-7 text-cream-100 shadow-soft">
+              <p className="font-sans text-xs font-semibold uppercase tracking-[0.22em] text-cream-200/85">
                 Address
               </p>
-              <address className="not-italic mt-3 text-base leading-relaxed text-ink-800">
+              <address className="not-italic mt-3 text-base leading-relaxed text-cream-100/90">
                 Sri Sri Radha Madhava Mandir
                 <br />
                 Jugaltila, Kajalshah
@@ -72,33 +72,33 @@ export default function VisitPage() {
                 Sylhet 3140
               </address>
 
-              <div className="hairline my-6" />
+              <div className="my-6 h-px bg-cream-100/20" />
 
-              <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
+              <p className="font-sans text-xs font-semibold uppercase tracking-[0.22em] text-cream-200/85">
                 Contact
               </p>
               <p className="mt-3 text-base">
                 <a
                   href="tel:+8801714101688"
-                  className="text-maroon-700 hover:underline"
+                  className="text-cream-100 hover:underline"
                 >
                   +880 1714-101688
                 </a>
                 <br />
                 <a
                   href="tel:+8801718781144"
-                  className="text-maroon-700 hover:underline"
+                  className="text-cream-100 hover:underline"
                 >
                   +880 1718-781144
                 </a>
               </p>
 
-              <div className="hairline my-6" />
+              <div className="my-6 h-px bg-cream-100/20" />
 
-              <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
+              <p className="font-sans text-xs font-semibold uppercase tracking-[0.22em] text-cream-200/85">
                 Getting here
               </p>
-              <ul className="mt-3 space-y-2 text-sm text-ink-800/90">
+              <ul className="mt-3 space-y-2 text-sm text-cream-100/85">
                 <li>· From Sylhet Railway Station — 10 minutes by CNG.</li>
                 <li>· From Osmani International Airport — 20 minutes.</li>
                 <li>· Bus: any Kajalshah-bound service, alight at the college gate.</li>

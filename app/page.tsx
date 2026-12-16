@@ -1,6 +1,7 @@
 import HeroVideo from "@/components/HeroVideo";
 import StickyPillars from "@/components/StickyPillars";
 import AboutTeaser from "@/components/AboutTeaser";
+import DarshanOrbit from "@/components/DarshanOrbit";
 import UpcomingEvents from "@/components/UpcomingEvents";
 import CoordinatorMessage from "@/components/CoordinatorMessage";
 import LiveDarshanCard from "@/components/LiveDarshanCard";
@@ -15,6 +16,7 @@ export default function HomePage() {
         <StickyPillars />
       </div>
       <AboutTeaser />
+      <DarshanOrbit />
       <UpcomingEvents />
       <CoordinatorMessage />
       <LiveDarshanCard />

@@ -100,7 +100,7 @@ function FestivalCard({ f, index = 0 }: { f: Festival; index?: number }) {
           {f.when}
         </span>
       </div>
-      <h5 className="mt-4 font-serif text-2xl text-ink-900">{f.name}</h5>
+      <h5 className="mt-4 font-display-soft text-2xl font-bold text-maroon-800">{f.name}</h5>
       <p className="mt-3 text-sm leading-relaxed text-ink-800/90">
         {f.description}
       </p>
@@ -152,13 +152,13 @@ function UpcomingFestival() {
   const parts = mounted && now ? countdownParts(target, now) : null;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-maroon-700/30 bg-maroon-800 p-8 text-cream-50 shadow-soft sm:p-12">
+    <div className="bg-crimson-velvet relative overflow-hidden rounded-3xl border border-cream-100/20 p-8 text-cream-100 shadow-soft sm:p-12">
       <div className="relative grid gap-8 sm:grid-cols-2 sm:items-center">
         <div>
-          <p className="font-sans text-xs uppercase tracking-[0.22em] text-saffron-200">
+          <p className="font-sans text-xs font-semibold uppercase tracking-[0.22em] text-cream-200/85">
             Upcoming festival
           </p>
-          <h3 className="mt-3 font-serif text-4xl sm:text-5xl tracking-tightish">
+          <h3 className="mt-3 font-display-soft text-4xl font-extrabold text-cream-100 sm:text-5xl">
             {FEATURED_FESTIVAL.name}
           </h3>
           <p className="mt-1 font-serif italic text-cream-50/80">
@@ -194,12 +194,12 @@ function UpcomingFestival() {
 
 function Counter({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border border-cream-50/15 bg-cream-50/5 p-4 text-center backdrop-blur-sm">
+    <div className="rounded-2xl border border-cream-100/20 bg-maroon-950/35 p-4 text-center backdrop-blur-sm">
       <AnimatedNumber
         value={value}
-        className="font-serif text-3xl tabular-nums text-cream-50 sm:text-5xl"
+        className="font-display-soft text-3xl font-extrabold tabular-nums text-cream-100 sm:text-5xl"
       />
-      <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-saffron-200">
+      <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-cream-200/85">
         {label}
       </p>
     </div>

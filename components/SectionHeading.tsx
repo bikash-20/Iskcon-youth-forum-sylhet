@@ -69,8 +69,8 @@ export default function SectionHeading({
       {eyebrow && (
         <p
           data-heading-line
-          className={`font-sans text-[11px] font-medium uppercase tracking-[0.24em] ${
-            isDark ? "text-saffron-300/90" : "text-maroon-700/80"
+          className={`font-sans text-[11px] font-semibold uppercase tracking-[0.24em] ${
+            isDark ? "text-cream-200/85" : "text-maroon-700"
           }`}
         >
           {eyebrow}
@@ -78,8 +78,8 @@ export default function SectionHeading({
       )}
       <h2
         data-heading-line
-        className={`mt-3 font-serif text-3xl sm:text-4xl lg:text-[2.75rem] display-tight ${
-          isDark ? "text-cream-50" : "text-ink-900"
+        className={`mt-3 font-display-soft text-3xl font-extrabold sm:text-4xl lg:text-[2.9rem] ${
+          isDark ? "text-cream-100" : "text-maroon-800"
         }`}
       >
         {title}
@@ -89,7 +89,7 @@ export default function SectionHeading({
           data-heading-line
           className={`mt-4 text-base leading-relaxed sm:text-lg ${
             isCenter ? "mx-auto max-w-xl" : ""
-          } ${isDark ? "text-cream-50/75" : "text-ink-800/80"}`}
+          } ${isDark ? "text-cream-100/80" : "text-ink-800/80"}`}
         >
           {description}
         </p>

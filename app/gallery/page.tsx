@@ -39,8 +39,8 @@ export default function GalleryPage() {
           </Reveal>
 
           <Reveal delay={80} y={20}>
-            <h1 className="mt-5 font-serif text-6xl sm:text-7xl leading-[1.02] text-ink-900 tracking-tightish">
-              Moments from <span className="italic text-maroon-700">Sylhet ISKCON Mondir.</span>
+            <h1 className="mt-5 font-display-soft text-6xl font-extrabold text-maroon-800 sm:text-7xl">
+              Moments from <span className="italic text-maroon-600">Sylhet ISKCON Mondir.</span>
             </h1>
           </Reveal>
 

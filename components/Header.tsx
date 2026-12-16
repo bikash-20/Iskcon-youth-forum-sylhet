@@ -83,8 +83,8 @@ export default function Header() {
             </span>
             <span className="flex flex-col leading-tight">
               <span
-                className={`font-serif text-lg tracking-tightish transition-colors duration-300 sm:text-xl ${
-                  overDarkHero ? "text-cream-50" : "text-ink-900"
+                className={`font-display-soft text-lg font-extrabold transition-colors duration-300 sm:text-xl ${
+                  overDarkHero ? "text-cream-100" : "text-maroon-800"
                 }`}
               >
                 ISKCON Youth Forum
@@ -136,10 +136,10 @@ export default function Header() {
           <div className="hidden items-center lg:flex">
             <Link
               href="/contact#volunteer"
-              className={`focus-saffron inline-flex items-center rounded-full px-5 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors duration-200 ${
+              className={`focus-saffron inline-flex items-center rounded-full px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-colors duration-200 ${
                 overDarkHero
-                  ? "bg-cream-50 text-ink-900 hover:bg-saffron-100"
-                  : "bg-maroon-700 text-cream-50 hover:bg-maroon-800"
+                  ? "bg-cream-100 text-maroon-800 hover:bg-cream-50"
+                  : "bg-maroon-700 text-cream-100 hover:bg-maroon-800"
               }`}
             >
               Volunteer

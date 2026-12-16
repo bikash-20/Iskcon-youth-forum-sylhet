@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter, Tiro_Devanagari_Sanskrit } from "next/font/google";
+import {
+  Calistoga,
+  Plus_Jakarta_Sans,
+  Source_Serif_4,
+  Tiro_Devanagari_Sanskrit,
+} from "next/font/google";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 import Header from "@/components/Header";
@@ -10,16 +15,22 @@ import PageTransition from "@/components/PageTransition";
 import { OrganizationSchema } from "@/components/JsonLd";
 import { SITE_URL, PRIMARY_KEYWORDS } from "@/lib/seo";
 
-const serif = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const display = Calistoga({
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  variable: "--font-display",
+  display: "swap",
+});
+
+const serif = Source_Serif_4({
+  subsets: ["latin", "latin-ext"],
+  style: ["normal", "italic"],
   variable: "--font-serif",
   display: "swap",
 });
 
-const sans = Inter({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+const sans = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -109,7 +120,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fdfaf3",
+  themeColor: "#9d0617",
 };
 
 export default function RootLayout({
@@ -120,7 +131,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${serif.variable} ${sans.variable} ${deva.variable}`}
+      className={`${display.variable} ${serif.variable} ${sans.variable} ${deva.variable}`}
     >
       <head>
         <OrganizationSchema />

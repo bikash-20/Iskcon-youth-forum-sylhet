@@ -168,7 +168,7 @@ export default function HeroVideo() {
 
           <h1
             data-hero-line
-            className="mt-5 font-serif text-5xl text-cream-50 display-tight sm:text-7xl lg:text-[5.25rem]"
+            className="mt-5 font-display-soft text-5xl font-extrabold text-cream-100 sm:text-7xl lg:text-[5.25rem]"
           >
             A quieter path
             <br />
@@ -177,7 +177,7 @@ export default function HeroVideo() {
 
           <p
             data-hero-line
-            className="mt-6 max-w-xl font-serif text-xl leading-relaxed text-cream-50/90 sm:text-2xl"
+            className="mt-6 max-w-xl font-sans text-lg leading-relaxed text-cream-100/90 sm:text-xl"
           >
             ISKCON Youth Forum, Sylhet — a circle of students and young
             professionals reading scripture, singing kīrtan, and learning to
@@ -190,7 +190,7 @@ export default function HeroVideo() {
           >
             <Link
               href="/events"
-              className="focus-saffron group inline-flex min-h-[44px] items-center gap-2.5 rounded-full bg-cream-50 px-7 py-3 text-sm font-medium text-ink-900 transition-colors hover:bg-saffron-100"
+              className="focus-saffron group inline-flex min-h-[44px] items-center gap-2.5 rounded-full bg-cream-100 px-7 py-3 text-sm font-semibold text-maroon-800 transition-colors hover:bg-cream-50"
             >
               <span>Upcoming Events</span>
               <span

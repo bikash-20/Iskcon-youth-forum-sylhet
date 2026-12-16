@@ -38,7 +38,7 @@ export default function SchedulePage() {
         <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
           Sri Sri Radha Madhava Mandir · Sylhet ISKCON Mondir
         </p>
-        <h1 className="mt-3 font-serif text-5xl sm:text-6xl text-ink-900 tracking-tightish">
+        <h1 className="mt-3 font-display-soft text-5xl font-extrabold text-maroon-800 sm:text-6xl">
           Darshan & Arati Schedule
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-800/80">

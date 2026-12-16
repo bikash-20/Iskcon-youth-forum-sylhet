@@ -93,7 +93,7 @@ export default function CoordinatorMessage() {
             </div>
 
             <div className="mt-5 border-t border-maroon-700/15 pt-4">
-              <p className="font-serif text-2xl leading-snug text-ink-900">
+              <p className="font-display-soft text-2xl font-bold leading-snug text-maroon-800">
                 Devarshi Srivas Dasa
               </p>
               <p className="mt-1 font-sans text-xs uppercase tracking-[0.18em] text-maroon-700/85">
@@ -104,10 +104,10 @@ export default function CoordinatorMessage() {
 
           {/* Editorial letter */}
           <article className="lg:col-span-8">
-            <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-maroon-700/80">
+            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.24em] text-maroon-700">
               From the Coordinator
             </p>
-            <h2 className="mt-3 font-serif text-4xl text-ink-900 display-tight sm:text-5xl lg:text-[3.5rem]">
+            <h2 className="mt-3 font-display-soft text-4xl font-extrabold text-maroon-800 sm:text-5xl lg:text-[3.5rem]">
               Connecting with your own heart.
             </h2>
             <p className="mt-3 font-serif text-xl italic text-maroon-700">
@@ -159,7 +159,7 @@ export default function CoordinatorMessage() {
                 <p className="font-serif text-xl text-ink-800/80">
                   With warm regards,
                 </p>
-                <p className="mt-1.5 font-serif text-3xl text-maroon-700">
+                <p className="mt-1.5 font-display-soft text-3xl font-extrabold text-maroon-800">
                   Devarshi Srivas Dasa
                 </p>
                 <p className="mt-1 text-xs uppercase tracking-[0.18em] text-ink-800/60">

@@ -101,6 +101,7 @@ export default function ProgramsDeck({ courses }: { courses: CourseItem[] }) {
       <div ref={deckRef} className="lg:col-span-9">
         {courses.map((course, index) => {
           const isLast = index === courses.length - 1;
+          const isCrimson = index % 2 === 1;
           const stickyTopPx = STACK_BASE_TOP_PX + index * STACK_STEP_PX;
 
           return (
@@ -117,27 +118,57 @@ export default function ProgramsDeck({ courses }: { courses: CourseItem[] }) {
               >
                 <div
                   data-course-surface
-                  className="origin-top rounded-3xl border border-maroon-700/15 bg-cream-50 p-7 shadow-[0_18px_46px_-24px_rgba(26,20,16,0.22)] sm:p-10"
+                  className={`origin-top rounded-3xl border p-7 shadow-[0_18px_46px_-24px_rgba(71,2,8,0.28)] sm:p-10 ${
+                    isCrimson
+                      ? "bg-crimson-velvet border-cream-100/20 text-cream-100"
+                      : "bg-cream-100 border-maroon-700/15 text-ink-900"
+                  }`}
                 >
                   <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
                     <div className="lg:max-w-xl">
-                      <p className="font-sans text-[11px] uppercase tracking-[0.22em] text-maroon-700/80">
+                      <p
+                        className={`font-sans text-[11px] font-semibold uppercase tracking-[0.22em] ${
+                          isCrimson ? "text-cream-100/80" : "text-maroon-700"
+                        }`}
+                      >
                         Course {String(index + 1).padStart(2, "0")}
                       </p>
-                      <h2 className="mt-2 font-serif text-3xl text-ink-900 sm:text-4xl">
+                      <h2
+                        className={`mt-2 font-display-soft text-3xl font-extrabold sm:text-4xl ${
+                          isCrimson ? "text-cream-100" : "text-maroon-800"
+                        }`}
+                      >
                         {course.title}
                       </h2>
-                      <p className="mt-2 font-serif text-base italic text-maroon-700">
+                      <p
+                        className={`mt-2 font-serif text-base italic ${
+                          isCrimson ? "text-cream-200" : "text-maroon-700/90"
+                        }`}
+                      >
                         {course.tagline}
                       </p>
                     </div>
-                    <div className="text-sm text-ink-800/80 lg:text-right">
-                      <p className="font-medium text-ink-900">{course.duration}</p>
+                    <div
+                      className={`text-sm lg:text-right ${
+                        isCrimson ? "text-cream-100/85" : "text-ink-800/80"
+                      }`}
+                    >
+                      <p
+                        className={`font-semibold ${
+                          isCrimson ? "text-cream-100" : "text-ink-900"
+                        }`}
+                      >
+                        {course.duration}
+                      </p>
                       {course.nextBatch && <p className="mt-1">{course.nextBatch}</p>}
                       {course.registration && (
                         <Link
                           href={course.registration}
-                          className="focus-saffron mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-full bg-maroon-700 px-5 py-2 text-sm font-medium text-cream-50 transition-colors hover:bg-maroon-800"
+                          className={`focus-saffron mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+                            isCrimson
+                              ? "bg-cream-100 text-maroon-800 hover:bg-cream-50"
+                              : "bg-maroon-700 text-cream-100 hover:bg-maroon-800"
+                          }`}
                         >
                           <span>Register interest</span>
                           <span aria-hidden="true">→</span>
@@ -146,22 +177,42 @@ export default function ProgramsDeck({ courses }: { courses: CourseItem[] }) {
                     </div>
                   </div>
 
-                  <p className="mt-6 text-base leading-relaxed text-ink-800/90">
+                  <p
+                    className={`mt-6 text-base leading-relaxed ${
+                      isCrimson ? "text-cream-100/85" : "text-ink-800/90"
+                    }`}
+                  >
                     {course.description}
                   </p>
 
-                  <div className="hairline my-7" />
+                  <div
+                    className={`my-7 h-px ${
+                      isCrimson ? "bg-cream-100/20" : "bg-maroon-700/15"
+                    }`}
+                  />
 
-                  <p className="font-sans text-[11px] uppercase tracking-[0.22em] text-maroon-700/80">
+                  <p
+                    className={`font-sans text-[11px] font-semibold uppercase tracking-[0.22em] ${
+                      isCrimson ? "text-cream-100/80" : "text-maroon-700"
+                    }`}
+                  >
                     Syllabus overview
                   </p>
                   <ol className="mt-3 grid gap-2 sm:grid-cols-2">
                     {course.modules.map((moduleName, moduleIdx) => (
                       <li
                         key={moduleName}
-                        className="flex items-start gap-3 rounded-xl bg-cream-100/70 px-4 py-3 text-sm text-ink-800"
+                        className={`flex items-start gap-3 rounded-xl px-4 py-3 text-sm ${
+                          isCrimson
+                            ? "bg-maroon-950/35 text-cream-100/90"
+                            : "bg-cream-50 text-ink-800"
+                        }`}
                       >
-                        <span className="font-serif text-maroon-700">
+                        <span
+                          className={`font-serif font-bold ${
+                            isCrimson ? "text-cream-200" : "text-maroon-700"
+                          }`}
+                        >
                           {String(moduleIdx + 1).padStart(2, "0")}.
                         </span>
                         <span>{moduleName}</span>

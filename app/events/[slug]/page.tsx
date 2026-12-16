@@ -81,7 +81,7 @@ export default function EventDetailPage({
               ? ` — ${formatEventTime(event.end)}`
               : ""}
           </p>
-          <h1 className="mt-3 font-serif text-5xl sm:text-6xl text-ink-900 tracking-tightish">
+          <h1 className="mt-3 font-display-soft text-5xl font-extrabold text-maroon-800 sm:text-6xl">
             {event.title}
           </h1>
           <p className="mt-3 text-sm text-ink-800/70">{event.location}</p>

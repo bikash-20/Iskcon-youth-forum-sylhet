@@ -3,11 +3,13 @@
 @tailwind utilities;
 
 :root {
-  --bg: #fdfaf3;
-  --surface: #f7efe0;
-  --fg: #1a1410;
-  --accent: #7a1d1d;
-  --saffron: #ea580c;
+  --bg: #fff8f1;
+  --surface: #fff3e7;
+  --fg: #24060a;
+  --accent: #9d0617;
+  --crimson-top: #7f0510;
+  --crimson-mid: #9d0617;
+  --crimson-glow: #df233c;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -18,7 +20,7 @@ html {
 body {
   background-color: var(--bg);
   color: var(--fg);
-  font-family: var(--font-sans), Inter, system-ui, sans-serif;
+  font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* Deliberately avoid overflow-x: hidden/clip on body so native
@@ -26,9 +28,45 @@ body {
      and documentElement.scrollHeight stays accurate for Lenis. */
 }
 
-/* Warm parchment ground for subpages and light editorial bands */
+/* Chunky soft display serif (Calistoga) backed by Source Serif 4 for IAST diacritics.
+   `font-synthesis-weight: none` prevents faux-bolding Calistoga while letting Source Serif 4
+   render heavy fallback glyphs (ṣ, ṭ, ṛ, ṇ) at matching visual stroke weight. */
+.font-display-soft {
+  font-family: var(--font-display), var(--font-serif), Georgia, serif;
+  font-synthesis-weight: none;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+}
+
+/* Signature velvety cherry-crimson gradient sampled from reference */
+.bg-crimson-velvet {
+  background-color: #9d0617;
+  background-image:
+    radial-gradient(
+      85% 68% at 50% 108%,
+      rgba(223, 35, 60, 0.78) 0%,
+      rgba(205, 13, 38, 0.36) 44%,
+      transparent 78%
+    ),
+    linear-gradient(180deg, #7f0510 0%, #9a0616 56%, #b80a1f 100%);
+}
+
+/* Deeper velvet crimson variant for full-bleed dark editorial sections */
+.bg-crimson-deep {
+  background-color: #63040c;
+  background-image:
+    radial-gradient(
+      80% 62% at 50% 110%,
+      rgba(205, 13, 38, 0.5) 0%,
+      rgba(157, 6, 23, 0.22) 48%,
+      transparent 78%
+    ),
+    linear-gradient(180deg, #520209 0%, #7f0510 58%, #9d0617 100%);
+}
+
+/* Warm cream ground for subpages and light editorial bands */
 .paper {
-  background-color: #fdfaf3;
+  background-color: #fff8f1;
 }
 
 /* Subtle archival print texture over the page without hurting contrast */
@@ -38,9 +76,9 @@ body {
   inset: 0;
   pointer-events: none;
   z-index: 60;
-  opacity: 0.035;
+  opacity: 0.028;
   mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.478 0 0 0 0 0.114 0 0 0 0 0.114 0 0 0 0.55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.616 0 0 0 0 0.024 0 0 0 0 0.09 0 0 0 0.55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
 
 /* Crisp editorial divider */
@@ -48,27 +86,28 @@ body {
   height: 1px;
   background: linear-gradient(
     to right,
-    rgba(122, 29, 29, 0.22),
-    rgba(122, 29, 29, 0.08) 75%,
+    rgba(157, 6, 23, 0.24),
+    rgba(157, 6, 23, 0.08) 75%,
     transparent
   );
 }
 
 /* Editorial drop cap for long-form letters and essays */
 .dropcap::first-letter {
-  font-family: var(--font-serif), "Cormorant Garamond", serif;
-  font-size: 4.15rem;
+  font-family: var(--font-display), var(--font-serif), serif;
+  font-synthesis-weight: none;
+  font-size: 3.9rem;
   line-height: 0.86;
   float: left;
-  padding: 0.32rem 0.65rem 0 0;
-  color: #7a1d1d;
-  font-weight: 500;
+  padding: 0.28rem 0.65rem 0 0;
+  color: #9d0617;
+  font-weight: 400;
 }
 
 /* Typography utilities */
 .display-tight {
-  letter-spacing: -0.02em;
-  line-height: 1.02;
+  letter-spacing: -0.024em;
+  line-height: 1.04;
 }
 
 .prose-spiritual p + p {
@@ -86,7 +125,7 @@ body {
 
 /* Overlapping section sheet lift shadow */
 .sheet-overlap {
-  box-shadow: 0 -24px 64px -20px rgba(26, 20, 16, 0.26);
+  box-shadow: 0 -24px 64px -20px rgba(71, 2, 8, 0.28);
 }
 
 /* Branded Om loader pulse */
@@ -117,11 +156,11 @@ body {
 }
 
 .skeleton-shimmer {
-  background-color: rgba(122, 29, 29, 0.06);
+  background-color: rgba(157, 6, 23, 0.07);
   background-image: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 211, 105, 0.2) 50%,
+    rgba(255, 243, 231, 0.7) 50%,
     transparent 100%
   );
   background-size: 200% 100%;
@@ -161,11 +200,11 @@ body {
 .focus-saffron:focus-visible {
   outline: none;
   box-shadow:
-    0 0 0 2px #fdfaf3,
-    0 0 0 4px rgba(234, 88, 12, 0.7);
+    0 0 0 2px #fff8f1,
+    0 0 0 4px rgba(205, 13, 38, 0.75);
 }
 
-/* Subtle scrollbar aligned with parchment/maroon palette */
+/* Subtle scrollbar aligned with crimson/cream palette */
 ::-webkit-scrollbar {
   width: 9px;
   height: 9px;
@@ -176,13 +215,13 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(122, 29, 29, 0.26);
+  background: rgba(157, 6, 23, 0.3);
   border-radius: 999px;
   border: 2px solid var(--bg);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(122, 29, 29, 0.45);
+  background: rgba(157, 6, 23, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -193,6 +232,6 @@ body {
 
   .skeleton-shimmer {
     animation: none;
-    background: rgba(122, 29, 29, 0.08);
+    background: rgba(157, 6, 23, 0.08);
   }
 }

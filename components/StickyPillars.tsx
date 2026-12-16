@@ -11,7 +11,7 @@ import {
 } from "@/lib/gsap";
 import PillarIcon, { type PillarIconName } from "./PillarIcons";
 
-type SurfaceTone = "parchment" | "sandalwood" | "maroon" | "ink";
+type SurfaceTone = "cream" | "crimson" | "alabaster" | "crimsonDeep";
 
 type Pillar = {
   id: string;
@@ -41,7 +41,7 @@ const PILLARS: readonly Pillar[] = [
     href: "/schedule",
     cta: "View daily schedule",
     icon: "lamp",
-    tone: "parchment",
+    tone: "cream",
   },
   {
     id: "pillar-smart",
@@ -55,7 +55,7 @@ const PILLARS: readonly Pillar[] = [
     href: "/programs#be-smart",
     cta: "Explore Be SMART",
     icon: "scripture",
-    tone: "sandalwood",
+    tone: "crimson",
   },
   {
     id: "pillar-discover",
@@ -69,7 +69,7 @@ const PILLARS: readonly Pillar[] = [
     href: "/programs#discover-yourself",
     cta: "Read syllabus",
     icon: "lotus",
-    tone: "maroon",
+    tone: "alabaster",
   },
   {
     id: "pillar-broadcast",
@@ -83,7 +83,7 @@ const PILLARS: readonly Pillar[] = [
     href: "https://www.youtube.com/results?search_query=gauradesh+tv",
     cta: "Watch on YouTube",
     icon: "broadcast",
-    tone: "parchment",
+    tone: "crimsonDeep",
     external: true,
   },
   {
@@ -98,7 +98,7 @@ const PILLARS: readonly Pillar[] = [
     href: "/events/janmashtami-2026",
     cta: "Event details",
     icon: "festival",
-    tone: "ink",
+    tone: "crimson",
   },
   {
     id: "pillar-visit",
@@ -112,7 +112,7 @@ const PILLARS: readonly Pillar[] = [
     href: "/visit",
     cta: "Directions & map",
     icon: "mandir",
-    tone: "sandalwood",
+    tone: "cream",
   },
 ];
 
@@ -136,49 +136,49 @@ const TONE_STYLES: Record<
     divider: string;
   }
 > = {
-  parchment: {
-    card: "bg-cream-50 border-maroon-700/15 text-ink-900",
-    eyebrow: "text-maroon-700/80",
-    title: "text-ink-900",
-    subtitle: "text-maroon-700",
+  cream: {
+    card: "bg-cream-100 border-maroon-700/15 text-ink-900",
+    eyebrow: "text-maroon-700",
+    title: "text-maroon-800",
+    subtitle: "text-maroon-700/90",
     body: "text-ink-800/85",
-    meta: "text-ink-800/65",
-    iconBox: "border-maroon-700/15 bg-cream-100/80 text-maroon-700",
-    cta: "text-maroon-800 group-hover:text-maroon-900",
+    meta: "text-ink-700/75",
+    iconBox: "border-maroon-700/20 bg-cream-50 text-maroon-700",
+    cta: "text-maroon-800 group-hover:text-maroon-600",
     divider: "border-maroon-700/15",
   },
-  sandalwood: {
-    card: "bg-cream-100 border-maroon-700/20 text-ink-900",
-    eyebrow: "text-maroon-700/85",
-    title: "text-ink-900",
-    subtitle: "text-maroon-800",
+  alabaster: {
+    card: "bg-cream-50 border-maroon-700/20 text-ink-900",
+    eyebrow: "text-maroon-700",
+    title: "text-maroon-800",
+    subtitle: "text-maroon-700/90",
     body: "text-ink-800/85",
-    meta: "text-ink-800/65",
-    iconBox: "border-maroon-700/20 bg-cream-50/90 text-maroon-700",
-    cta: "text-maroon-800 group-hover:text-maroon-900",
+    meta: "text-ink-700/75",
+    iconBox: "border-maroon-700/20 bg-cream-100 text-maroon-700",
+    cta: "text-maroon-800 group-hover:text-maroon-600",
     divider: "border-maroon-700/15",
   },
-  maroon: {
-    card: "bg-maroon-800 border-cream-50/15 text-cream-50",
-    eyebrow: "text-saffron-200/90",
-    title: "text-cream-50",
-    subtitle: "text-saffron-200",
-    body: "text-cream-50/85",
-    meta: "text-cream-50/65",
-    iconBox: "border-cream-50/20 bg-cream-50/10 text-saffron-200",
-    cta: "text-saffron-200 group-hover:text-cream-50",
-    divider: "border-cream-50/15",
+  crimson: {
+    card: "bg-crimson-velvet border-cream-100/20 text-cream-100",
+    eyebrow: "text-cream-100/80",
+    title: "text-cream-100",
+    subtitle: "text-cream-200",
+    body: "text-cream-100/85",
+    meta: "text-cream-100/70",
+    iconBox: "border-cream-100/25 bg-cream-100/10 text-cream-100",
+    cta: "text-cream-100 group-hover:text-cream-200",
+    divider: "border-cream-100/20",
   },
-  ink: {
-    card: "bg-ink-900 border-cream-50/15 text-cream-50",
-    eyebrow: "text-saffron-300/90",
-    title: "text-cream-50",
-    subtitle: "text-saffron-200",
-    body: "text-cream-50/80",
-    meta: "text-cream-50/60",
-    iconBox: "border-cream-50/20 bg-cream-50/10 text-saffron-300",
-    cta: "text-saffron-200 group-hover:text-cream-50",
-    divider: "border-cream-50/15",
+  crimsonDeep: {
+    card: "bg-crimson-deep border-cream-100/20 text-cream-100",
+    eyebrow: "text-cream-200/85",
+    title: "text-cream-100",
+    subtitle: "text-cream-200",
+    body: "text-cream-100/85",
+    meta: "text-cream-100/70",
+    iconBox: "border-cream-100/25 bg-cream-100/10 text-cream-100",
+    cta: "text-cream-100 group-hover:text-cream-200",
+    divider: "border-cream-100/20",
   },
 };
 
@@ -293,7 +293,7 @@ export default function StickyPillars() {
               <p className="font-sans text-[11px] font-medium uppercase tracking-[0.24em] text-maroon-700/80">
                 Life at the Mandir
               </p>
-              <h2 className="mt-3 font-serif text-4xl text-ink-900 display-tight sm:text-5xl">
+              <h2 className="mt-3 font-display-soft text-4xl font-extrabold text-maroon-800 sm:text-5xl">
                 Six ways to walk with IYF Sylhet.
               </h2>
               <p className="mt-5 max-w-md text-base leading-relaxed text-ink-800/80 sm:text-lg">
@@ -408,7 +408,7 @@ export default function StickyPillars() {
                       </div>
 
                       <h3
-                        className={`relative mt-7 font-serif text-3xl display-tight sm:text-4xl ${tone.title}`}
+                        className={`relative mt-7 font-display-soft text-3xl font-extrabold sm:text-4xl ${tone.title}`}
                       >
                         {pillar.title}
                       </h3>

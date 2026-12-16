@@ -152,38 +152,38 @@ export default function AboutTeaser() {
           </div>
 
           <aside ref={ledgerRef} className="lg:col-span-5">
-            <div className="border-t-2 border-maroon-700 bg-cream-100/70 p-8 sm:p-10">
+            <div className="bg-crimson-velvet rounded-3xl border border-cream-100/15 p-8 text-cream-100 shadow-[0_24px_56px_-24px_rgba(127,5,16,0.45)] sm:p-10">
               <div className="flex items-baseline justify-between gap-4">
-                <p className="font-sans text-[11px] font-medium uppercase tracking-[0.22em] text-maroon-700/85">
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.22em] text-cream-200/85">
                   Presiding Deities
                 </p>
-                <span className="font-sans text-[11px] uppercase tracking-[0.18em] text-ink-800/50">
+                <span className="font-sans text-[11px] uppercase tracking-[0.18em] text-cream-100/65">
                   Jugaltila Mandir
                 </span>
               </div>
 
-              <ul className="mt-6 divide-y divide-maroon-700/15">
+              <ul className="mt-6 divide-y divide-cream-100/15">
                 {DEITIES.map((deity) => (
                   <li
                     key={deity.name}
                     className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
                   >
-                    <span className="font-deva text-lg text-ink-900">
+                    <span className="font-display-soft text-lg font-bold text-cream-100">
                       {deity.name}
                     </span>
-                    <span className="font-sans text-[11px] uppercase tracking-[0.16em] text-maroon-700/75">
+                    <span className="font-sans text-[11px] uppercase tracking-[0.16em] text-cream-200/80">
                       {deity.note}
                     </span>
                   </li>
                 ))}
               </ul>
 
-              <div className="hairline my-7" />
+              <div className="my-7 h-px bg-cream-100/20" />
 
-              <p className="font-deva text-2xl text-maroon-700">
+              <p className="font-deva text-2xl text-cream-100">
                 सत्यं शिवं सुन्दरम्
               </p>
-              <p className="mt-1.5 text-xs tracking-wide text-ink-800/65">
+              <p className="mt-1.5 text-xs tracking-wide text-cream-100/75">
                 Truth, goodness, and beauty — our threefold offering.
               </p>
             </div>

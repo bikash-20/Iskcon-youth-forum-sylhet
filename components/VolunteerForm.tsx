@@ -92,7 +92,7 @@ export default function VolunteerForm() {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="rounded-2xl border border-maroon-700/10 bg-cream-50 p-7 shadow-soft sm:p-8"
+      className="rounded-3xl border border-maroon-700/15 bg-cream-100 p-7 shadow-soft sm:p-8"
     >
       {/* Honeypot */}
       <div aria-hidden="true" style={{ position: "absolute", left: "-10000px" }}>

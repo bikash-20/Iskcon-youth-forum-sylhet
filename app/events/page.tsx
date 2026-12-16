@@ -34,7 +34,7 @@ export default function EventsPage() {
         <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
           ISKCON Youth Forum Sylhet · Festivals & Gatherings
         </p>
-        <h1 className="mt-3 font-serif text-5xl sm:text-6xl text-ink-900 tracking-tightish">
+        <h1 className="mt-3 font-display-soft text-5xl font-extrabold text-maroon-800 sm:text-6xl">
           Festivals, Kīrtans & Youth Retreats
         </h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-800/80">
@@ -54,42 +54,69 @@ export default function EventsPage() {
               className="h-full"
             >
             <div
-              className={`h-full rounded-2xl border bg-cream-50 p-7 shadow-soft sm:p-8 ${
+              className={`h-full rounded-3xl border p-7 shadow-soft sm:p-8 ${
                 e.isFeatured
-                  ? "border-maroon-700/40"
-                  : "border-maroon-700/10"
+                  ? "bg-crimson-velvet border-cream-100/20 text-cream-100"
+                  : "border-maroon-700/15 bg-cream-100 text-ink-900"
               }`}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <p className="font-sans text-xs uppercase tracking-[0.22em] text-maroon-700/80">
+                <p
+                  className={`font-sans text-xs font-semibold uppercase tracking-[0.22em] ${
+                    e.isFeatured ? "text-cream-200/85" : "text-maroon-700"
+                  }`}
+                >
                   {formatEventSchedule(e.start, "long")}
                 </p>
                 {e.isFeatured && (
-                  <span className="rounded-full bg-saffron-200 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-maroon-800">
+                  <span className="rounded-full bg-cream-100 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-maroon-800">
                     Featured
                   </span>
                 )}
               </div>
-              <h2 className="mt-3 font-serif text-3xl text-ink-900">
-                <Link href={`/events/${e.slug}`} className="hover:text-maroon-700">
+              <h2
+                className={`mt-3 font-display-soft text-3xl font-extrabold ${
+                  e.isFeatured ? "text-cream-100" : "text-maroon-800"
+                }`}
+              >
+                <Link
+                  href={`/events/${e.slug}`}
+                  className={e.isFeatured ? "hover:text-cream-200" : "hover:text-maroon-600"}
+                >
                   {e.title}
                 </Link>
               </h2>
-              <p className="mt-1 text-sm text-ink-800/70">{e.location}</p>
-              <p className="mt-4 text-base leading-relaxed text-ink-800/90">
+              <p
+                className={`mt-1 text-sm ${
+                  e.isFeatured ? "text-cream-100/75" : "text-ink-800/70"
+                }`}
+              >
+                {e.location}
+              </p>
+              <p
+                className={`mt-4 text-base leading-relaxed ${
+                  e.isFeatured ? "text-cream-100/85" : "text-ink-800/90"
+                }`}
+              >
                 {e.description}
               </p>
-              <div className="mt-5 flex flex-wrap gap-3">
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Link
                   href={`/events/${e.slug}`}
-                  className="inline-flex items-center gap-2 text-sm font-medium text-maroon-700 hover:underline"
+                  className={`inline-flex items-center gap-2 text-sm font-semibold hover:underline ${
+                    e.isFeatured ? "text-cream-100" : "text-maroon-700"
+                  }`}
                 >
                   More details →
                 </Link>
                 {e.registration && (
                   <Link
                     href={e.registration}
-                    className="inline-flex items-center gap-2 rounded-full bg-maroon-700 px-4 py-2 text-sm font-medium text-cream-50 hover:bg-maroon-800"
+                    className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+                      e.isFeatured
+                        ? "bg-cream-100 text-maroon-800 hover:bg-cream-50"
+                        : "bg-maroon-700 text-cream-100 hover:bg-maroon-800"
+                    }`}
                   >
                     Register
                   </Link>
