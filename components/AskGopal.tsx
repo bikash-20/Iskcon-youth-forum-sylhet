@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { GOPAL_OPENING_GREETING } from "@/lib/gopalPrompt";
 import {
   clearGopalHistory,
-  GOPAL_MEMORY_LIMIT,
   readGopalHistory,
   trimGopalHistory,
   writeGopalHistory,
@@ -365,7 +364,7 @@ export default function AskGopal() {
               e.preventDefault();
               submitPrompt(draft);
             }}
-            className="border-t border-maroon-700/15 bg-cream-100/80 px-3 pt-3 pb-2.5"
+            className="border-t border-maroon-700/15 bg-cream-100/80 p-3"
           >
             <div className="flex items-center gap-2">
               <label htmlFor="ask-gopal-input" className="sr-only">
@@ -404,9 +403,6 @@ export default function AskGopal() {
                 </svg>
               </button>
             </div>
-            <p className="mt-1.5 text-center text-[10px] text-ink-700/60">
-              Last {GOPAL_MEMORY_LIMIT} messages saved locally in your browser
-            </p>
           </form>
         </section>
       )}
